@@ -1199,6 +1199,11 @@
   .model-badge .ic { width: 12.5px; height: 12.5px; flex-shrink: 0; }
   .model-badge-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+  /* 上下文自动分段压缩 */
+  .divider.compact-mark { color: var(--accent-2); font-size: 11px; margin: 16px 18px 8px; gap: 6px; letter-spacing: .04em; }
+  .divider.compact-mark .ic { width: 12px; height: 12px; color: var(--accent); flex-shrink: 0; }
+  .compact-sub .field:last-child { border-bottom: 1px solid var(--line); }
+
   /* 提炼记忆：可编辑审核 */
   .ext-item { cursor: default; }
   .ext-item-body .ext-field {
@@ -1489,6 +1494,25 @@
                 <option value="36">36 条（长对话连贯）</option>
                 <option value="60">60 条（深度记忆）</option>
               </select>
+            </div>
+            <button class="toggle-row" id="compactToggle" type="button" role="switch" aria-checked="true">
+              <span>自动分段压缩上下文<small id="compactSummaryHint">攒满一批旧对话自动压成前情提要，不断片且保缓存</small></span>
+              <span class="track" aria-hidden="true"><span class="knob"></span></span>
+            </button>
+            <div class="compact-sub" id="compactSubFields">
+              <div class="field">
+                <label class="flabel" for="cfgCompactModel">摘要专用模型（选填）</label>
+                <input id="cfgCompactModel" class="input" autocomplete="off" spellcheck="false" placeholder="留空则用主模型，如 anthropic/claude-haiku-4-5 或 openai/gpt-4o-mini">
+                <p class="ftip">聚合中转可填便宜轻快的模型专门整理前情（非 Claude 模型会自动走 OpenAI 协议）；聊天本身仍用主模型。</p>
+              </div>
+              <div class="field">
+                <label class="flabel" for="cfgCompactText">当前前情提要（可查看或手动微调）</label>
+                <textarea id="cfgCompactText" class="input" rows="4" placeholder="还没有触发压缩；攒满一批旧对话后会自动整理到这里，也可点下方「立即压缩」手动触发。"></textarea>
+                <div class="btn-pair" style="margin-top:8px">
+                  <button class="btn ghost sm press" id="compactNowBtn" type="button">立即压缩</button>
+                  <button class="btn ghost sm press" id="compactClearBtn" type="button">清空提要</button>
+                </div>
+              </div>
             </div>
             <div class="field">
               <label class="flabel" for="cfgTemp">回复灵动度（Temperature）</label>
@@ -1893,6 +1917,20 @@ const STYLE_PRESETS = [
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function isDarkTheme(id) { const t = THEMES.find(x => x.id === id); return !!(t && t.dark); }
 
+function defaultCompact() { return { summary: "", untilId: "", untilT: 0, count: 0, updatedAt: 0 }; }
+function normCompact(c) {
+  if (!c || typeof c !== "object") return defaultCompact();
+  const summary = typeof c.summary === "string" ? c.summary.trim() : "";
+  if (!summary) return defaultCompact();
+  return {
+    summary: summary,
+    untilId: typeof c.untilId === "string" ? c.untilId : "",
+    untilT: (typeof c.untilT === "number" && isFinite(c.untilT)) ? c.untilT : 0,
+    count: (typeof c.count === "number" && isFinite(c.count) && c.count >= 0) ? Math.floor(c.count) : 0,
+    updatedAt: (typeof c.updatedAt === "number" && isFinite(c.updatedAt)) ? c.updatedAt : 0
+  };
+}
+
 /* ---------- 数据与无损迁移 ---------- */
 function defaultState() {
   return {
@@ -1914,6 +1952,7 @@ function defaultState() {
     costLog: [],
     priceCache: {},
     memExtractAt: 0,
+    compact: defaultCompact(),
     cfg: {
       fmt: "openai",
       url: "",
@@ -1924,6 +1963,8 @@ function defaultState() {
       temperature: 0.8,
       stream: true,
       context_turns: 20,
+      autoCompact: true,
+      compactModel: "",
       preset: "tsundere",
       prompt: DEFAULT_PROMPT,
       postNote: "",
@@ -2038,6 +2079,8 @@ function migrateState(raw) {
   if (typeof s.cfg.searchUrl !== "string") s.cfg.searchUrl = "";
   s.cfg.showCost = s.cfg.showCost === undefined ? true : !!s.cfg.showCost;
   s.cfg.showModelBadge = s.cfg.showModelBadge === undefined ? true : !!s.cfg.showModelBadge;
+  s.cfg.autoCompact = s.cfg.autoCompact === undefined ? true : !!s.cfg.autoCompact;
+  if (typeof s.cfg.compactModel !== "string") s.cfg.compactModel = "";
 
   // Profile
   const p = (s.profile && typeof s.profile === "object") ? s.profile : {};
@@ -2076,6 +2119,7 @@ function migrateState(raw) {
   s.costLog = Array.isArray(s.costLog) ? s.costLog.filter(x => x && typeof x.t === "number" && typeof x.c === "number" && isFinite(x.c)) : [];
   s.priceCache = (s.priceCache && typeof s.priceCache === "object" && !Array.isArray(s.priceCache)) ? s.priceCache : {};
   s.memExtractAt = typeof s.memExtractAt === "number" ? s.memExtractAt : 0;
+  s.compact = normCompact(s.compact);
 
   s.msgs = Array.isArray(s.msgs)
     ? s.msgs.filter(m => m && typeof m === "object").map(m => Object.assign({ id: m.id || uid() }, m))
@@ -2643,13 +2687,28 @@ function appendMessage(m, animate, streaming) {
   return lastRow;
 }
 
+function makeCompactMark(cnt) {
+  const d = document.createElement("div");
+  d.className = "divider compact-mark";
+  d.setAttribute("role", "separator");
+  d.innerHTML = ic("sparkle") + "<span>以上 " + (cnt > 0 ? (cnt + " 条") : "更早对话") + "已收进前情提要</span>";
+  return d;
+}
+
 function renderChat(keepScroll) {
   const box = $("#chatBox");
   const prevTop = box.scrollTop;
   box.innerHTML = "";
   typingEl = null; lastT = 0; lastRole = null;
   box.appendChild(makeRoomCard());
-  state.msgs.forEach(m => appendMessage(m, false, false));
+  const cIdx = (state.cfg && state.cfg.autoCompact && state.compact && state.compact.summary) ? compactAnchorIndex() : -1;
+  state.msgs.forEach((m, idx) => {
+    appendMessage(m, false, false);
+    if (idx === cIdx) {
+      insertIntoChat(makeCompactMark(state.compact.count || (idx + 1)));
+      lastRole = null;
+    }
+  });
   if (keepScroll) box.scrollTop = prevTop;
   else scrollBottom(false);
 }
@@ -2827,12 +2886,36 @@ async function onMsgActionClick(act) {
     while (start > 0 && state.msgs[start - 1].role === "assistant") start--;
     let end = idx;
     while (end < state.msgs.length - 1 && state.msgs[end + 1].role === "assistant") end++;
+    const anchor = compactAnchorIndex();
+    if (anchor >= 0 && start <= anchor) {
+      if (start === 0) state.compact = defaultCompact();
+      else {
+        const prev = state.msgs[start - 1];
+        state.compact.untilId = prev.id;
+        state.compact.untilT = prev.t || 0;
+        state.compact.count = start;
+      }
+    }
     state.msgs.splice(start, end - start + 1);
     save(); renderChat();
     triggerReply();
   } else if (act === "del") {
     const ok = await askConfirm({ title: "删除这条消息？", msg: (m.text || "［媒体消息］").slice(0, 80), ok: "删除", danger: true });
-    if (ok) { state.msgs.splice(idx, 1); save(); renderChat(true); showToast("已删除"); }
+    if (ok) {
+      const anchor = compactAnchorIndex();
+      if (anchor >= 0 && idx <= anchor) {
+        if (anchor === 0) state.compact = defaultCompact();
+        else {
+          const nextAnchor = idx === anchor ? state.msgs[anchor - 1] : state.msgs[anchor];
+          if (nextAnchor) {
+            state.compact.untilId = nextAnchor.id;
+            state.compact.untilT = nextAnchor.t || 0;
+            state.compact.count = Math.max(0, (state.compact.count || (anchor + 1)) - 1);
+          }
+        }
+      }
+      state.msgs.splice(idx, 1); save(); renderChat(true); showToast("已删除");
+    }
   }
 }
 
@@ -3866,6 +3949,10 @@ function openSettings() {
   $("#modelBadgeToggle").setAttribute("aria-checked", c.showModelBadge ? "true" : "false");
   updateCostSummary();
   $("#cfgCtx").value = String(clampCtx(c.context_turns));
+  $("#compactToggle").setAttribute("aria-checked", c.autoCompact ? "true" : "false");
+  $("#cfgCompactModel").value = c.compactModel || "";
+  $("#cfgCompactText").value = (state.compact && state.compact.summary) || "";
+  syncCompactSettingsUI();
   $("#cfgTemp").value = String(clampTemp(c.temperature));
   $("#cfgTempVal").textContent = clampTemp(c.temperature).toFixed(2);
   $("#cfgEffort").value = EFFORTS.indexOf(c.reasoning_effort) >= 0 ? c.reasoning_effort : "high";
@@ -3897,6 +3984,8 @@ function saveSettings() {
     max_tokens: clampMT($("#cfgMaxTokens").value),
     temperature: clampTemp($("#cfgTemp").value),
     context_turns: clampCtx($("#cfgCtx").value),
+    autoCompact: $("#compactToggle").getAttribute("aria-checked") === "true",
+    compactModel: $("#cfgCompactModel").value.trim(),
     stream: $("#streamToggle").getAttribute("aria-checked") === "true",
     showCost: $("#costToggle").getAttribute("aria-checked") === "true",
     showModelBadge: $("#modelBadgeToggle").getAttribute("aria-checked") === "true",
@@ -3909,6 +3998,13 @@ function saveSettings() {
     searchMax: clampSearchMax($("#cfgSearchMax").value),
     searchUrl: $("#cfgSearchUrl").value.trim()
   });
+  const editedSummary = $("#cfgCompactText").value.trim();
+  const prevSummary = (state.compact && state.compact.summary) || "";
+  if (editedSummary !== prevSummary) {
+    if (!editedSummary) state.compact = defaultCompact();
+    else state.compact = Object.assign(defaultCompact(), state.compact || {}, { summary: editedSummary, updatedAt: Date.now() });
+  }
+  compactCooldownUntil = 0;
   state.avatar = pendingHer || DEFAULT_AVATAR_PATH;
   state.myAvatar = pendingMine || "";
   if (!save()) return;
@@ -4088,7 +4184,7 @@ async function importBackup(file) {
 async function clearChat() {
   const ok = await askConfirm({ title: "清空聊天记录？", msg: "长期记忆库、纪念日、书单、备忘、头像和设置都会保留。清空后找不回来，建议先导出备份。", ok: "清空", danger: true });
   if (!ok) return;
-  state.msgs = []; save(); closeLayer("settings"); renderChat(); showToast("聊天记录已清空");
+  state.msgs = []; state.compact = defaultCompact(); save(); closeLayer("settings"); renderChat(); showToast("聊天记录已清空");
 }
 
 /* ---------- 系统提示词与双协议流式接口 ---------- */
@@ -4347,10 +4443,10 @@ async function settleUsageCost(msg, kind) {
     refreshReceipt(msg);
   } catch (e) { /* 小票失败不影响聊天 */ }
 }
-async function logHelperCost(u, kind) {
+async function logHelperCost(u, kind, modelOverride) {
   try {
     if (!u) return;
-    const rec = usageRecord(u, state.cfg.model || DEFAULT_MODEL);
+    const rec = usageRecord(u, modelOverride || state.cfg.model || DEFAULT_MODEL);
     const c = costOf(rec, typeof rec.cost === "number" ? null : await ensurePrice(rec.model));
     if (typeof c === "number") { logCost(c, kind); save(); }
   } catch (e) { /* ignore */ }
@@ -4361,8 +4457,264 @@ function updateCostSummary() {
   const ds = todayStr();
   const t = costSumDay(ds), mo = costSumMonth(ds.slice(0, 7));
   el.textContent = (t > 0 || mo > 0)
-    ? ("今日 " + fmtUSD(t) + " · 本月 " + fmtUSD(mo) + "（含记忆整理与书页）")
+    ? ("今日 " + fmtUSD(t) + " · 本月 " + fmtUSD(mo) + "（含压缩、记忆与书页）")
     : "每条回复下方显示这一轮花了多少、缓存命中多少";
+}
+
+/* ---------- 阶梯分段自动压缩（保 Prompt Caching 前缀） ---------- */
+let compactRunning = false;
+let compactCooldownUntil = 0;
+
+function compactBatchOf(keep) {
+  return Math.max(12, Math.min(24, Math.round(clampCtx(keep) * 0.6)));
+}
+function compactTriggerOf(keep) {
+  const k = clampCtx(keep);
+  return k + compactBatchOf(k);
+}
+function compactAnchorIndex() {
+  const c = state.compact;
+  if (!c || !c.summary || !Array.isArray(state.msgs) || !state.msgs.length) return -1;
+  if (c.untilId) {
+    const idx = state.msgs.findIndex(m => m.id === c.untilId);
+    if (idx >= 0) return idx;
+  }
+  if (c.untilT > 0) {
+    let last = -1;
+    for (let i = 0; i < state.msgs.length; i++) {
+      if ((state.msgs[i].t || 0) <= c.untilT) last = i;
+    }
+    return last;
+  }
+  return -1;
+}
+function uncompactedTail() {
+  return state.msgs.slice(compactAnchorIndex() + 1);
+}
+function pickCompactCut(tail, targetKeep) {
+  const n = tail.length;
+  const raw = n - targetKeep;
+  if (raw < 4 || targetKeep < 4) return 0;
+  for (let d = 0; d <= 4; d++) {
+    const tries = d === 0 ? [raw] : [raw - d, raw + d];
+    for (const c of tries) {
+      if (c >= 4 && n - c >= 4 && tail[c] && tail[c].role === "user") return c;
+    }
+  }
+  return raw;
+}
+function buildCompactCfg(baseCfg) {
+  const src = baseCfg || state.cfg;
+  const custom = String(src.compactModel || "").trim();
+  const model = custom || src.model || DEFAULT_MODEL;
+  let fmt = src.fmt === "claude" ? "claude" : "openai";
+  let url = String(src.url || "").trim();
+  if (fmt === "claude" && custom && !/claude|anthropic/i.test(model)) {
+    fmt = "openai";
+    url = url.replace(/\/messages\/?$/, "");
+  }
+  return Object.assign({}, src, {
+    fmt: fmt,
+    url: url,
+    model: model,
+    reasoning_effort: "",
+    stream: false
+  });
+}
+function buildCompactTranscript(msgs) {
+  const me = (state.profile && state.profile.myName) || "他";
+  const her = herName();
+  const valid = msgs.filter(m => m && !String(m.text || "").startsWith("（信号断了"));
+  const capped = valid.length > 80 ? valid.slice(-80) : valid;
+  const skipped = valid.length - capped.length;
+  const lines = [];
+  let chars = 0;
+  const MAX_CHARS = 20000;
+  let prevDay = "";
+  for (let i = capped.length - 1; i >= 0; i--) {
+    const m = capped[i];
+    const dStr = m.t ? dayOfTs(m.t) : "";
+    const tag = (dStr && dStr !== prevDay) ? ("[" + dStr + "] ") : "";
+    if (dStr) prevDay = dStr;
+    const body = messageTextForApi(m, false).replace(/\s+/g, " ").trim().slice(0, 600);
+    if (!body) continue;
+    const line = tag + (m.role === "user" ? me : her) + "：" + body;
+    if (chars + line.length > MAX_CHARS && lines.length >= 4) break;
+    lines.unshift(line);
+    chars += line.length + 1;
+  }
+  return { text: lines.join("\n"), skipped: skipped };
+}
+function buildChatContext() {
+  const keep = clampCtx(state.cfg.context_turns);
+  if (!state.cfg.autoCompact) {
+    const slice = state.msgs.slice(-keep);
+    const merged = mergeConsecutiveMessages(slice);
+    return { sysMsgs: merged, apiMsgs: merged };
+  }
+  const anchor = compactAnchorIndex();
+  const trigger = compactTriggerOf(keep);
+  let rawTail = state.msgs.slice(anchor + 1);
+  if (rawTail.length > trigger + 12) rawTail = rawTail.slice(-keep);
+  const sysMsgs = mergeConsecutiveMessages(rawTail);
+  if (state.compact && state.compact.summary) {
+    const cnt = state.compact.count || (anchor >= 0 ? anchor + 1 : 0);
+    const prefix = [
+      {
+        role: "user",
+        text: "【前情提要（以下是更早 " + (cnt > 0 ? (cnt + " 条") : "若干") + "对话的自动压缩摘要，仅供衔接上下文，无需复述）】\n" + state.compact.summary,
+        img: null,
+        sticker: null
+      },
+      {
+        role: "assistant",
+        text: "（已记下更早的前情脉络，接着往下聊。）",
+        img: null,
+        sticker: null
+      }
+    ];
+    return { sysMsgs: sysMsgs, apiMsgs: mergeConsecutiveMessages(prefix.concat(rawTail)) };
+  }
+  return { sysMsgs: sysMsgs, apiMsgs: sysMsgs };
+}
+async function runContextCompact(opt) {
+  if (compactRunning) return { compacted: false };
+  const o = opt || {};
+  const baseCfg = o.cfgOverride || state.cfg;
+  if (!baseCfg.url || !baseCfg.key) throw new Error("未填写接口地址或密钥");
+  const keep = clampCtx(baseCfg.context_turns);
+  const trigger = compactTriggerOf(keep);
+  const anchor = compactAnchorIndex();
+  const tail = state.msgs.slice(anchor + 1);
+  let cut = 0;
+  if (o.manual) {
+    if (tail.length < 6) return { compacted: false, reason: "too_short" };
+    const targetKeep = tail.length > keep ? keep : Math.max(4, Math.floor(tail.length / 2));
+    cut = pickCompactCut(tail, targetKeep);
+    if (!cut) cut = Math.max(2, tail.length - targetKeep);
+  } else {
+    if (tail.length < trigger) return { compacted: false };
+    cut = pickCompactCut(tail, keep);
+    if (!cut) return { compacted: false };
+  }
+  const toCompact = tail.slice(0, cut);
+  if (!toCompact.length) return { compacted: false };
+  const built = buildCompactTranscript(toCompact);
+  if (!built.text) return { compacted: false };
+
+  compactRunning = true;
+  try {
+    const me = (state.profile && state.profile.myName) || "他";
+    const her = herName();
+    const prevSum = (state.compact && state.compact.summary) ? state.compact.summary.trim() : "";
+    const sys = "你是一位严谨的对话上下文压缩助手。请把" + me + "与" + her + "的对话整理成精炼、连贯、可直接续聊的「前情提要」。\n"
+      + "要求：\n"
+      + "1. 用客观精炼的简体中文，分 2 到 4 个短要点或自然段，总长度控制在 350 到 750 字以内；\n"
+      + "2. 重点保留：关键事实与时间线、具体聊过的话题与结论、双方的情绪气氛与相处进展、尚未聊完的悬念或刚做出的约定；\n"
+      + "3. 如有「原有前情提要」，请将其与「新增待压缩对话」自然合并去重，删去过时的寒暄流水账，保留仍然重要的脉络；\n"
+      + "4. 严格依据给定记录，绝不编造未发生的事；不要输出标题、开场白、Markdown 代码块或 ||| 分隔符，直接输出提要正文。";
+    const userText = (prevSum ? ("【原有前情提要】\n" + prevSum + "\n\n") : "")
+      + "【新增待压缩对话（共 " + toCompact.length + " 条" + (built.skipped > 0 ? ("，已节选较近部分") : "") + "）】\n"
+      + built.text + "\n\n请输出更新后的前情提要正文。";
+    const compactCfg = buildCompactCfg(baseCfg);
+    let cUsage = null;
+    const raw = await callLLMRaw(sys, [{ role: "user", text: userText }], {
+      cfgOverride: compactCfg,
+      stream: false,
+      maxTokens: 1200,
+      temperature: 0.3,
+      signal: o.signal,
+      onUsage: u => { cUsage = u; }
+    });
+    const cleaned = String(raw || "")
+      .replace(/^```[\w-]*\s*|\s*```$/g, "")
+      .replace(/^(?:#+\s*)?(?:更新后的)?前情提要[：:\s]*/i, "")
+      .replace(/\s*\|\|\|\s*/g, "\n")
+      .trim();
+    if (!cleaned || cleaned === "……" || cleaned.length < 10) throw new Error("摘要返回为空");
+    const lastMsg = toCompact[toCompact.length - 1];
+    state.compact = {
+      summary: cleaned,
+      untilId: lastMsg.id,
+      untilT: lastMsg.t || Date.now(),
+      count: anchor + 1 + toCompact.length,
+      updatedAt: Date.now()
+    };
+    save();
+    logHelperCost(cUsage, "compact", compactCfg.model);
+    return { compacted: true, added: toCompact.length, total: state.compact.count, summary: cleaned };
+  } finally {
+    compactRunning = false;
+  }
+}
+function updateCompactHint() {
+  const el = $("#compactSummaryHint");
+  if (!el) return;
+  const keep = clampCtx($("#cfgCtx") ? $("#cfgCtx").value : state.cfg.context_turns);
+  const trigger = compactTriggerOf(keep);
+  const tailCnt = uncompactedTail().length;
+  const c = state.compact;
+  if (c && c.summary) {
+    const cnt = c.count || (compactAnchorIndex() + 1);
+    el.textContent = "已压缩 " + cnt + " 条（" + c.summary.length + " 字）· 待攒 " + tailCnt + "/" + trigger + " 条";
+  } else {
+    el.textContent = "攒满 " + trigger + " 条自动把最早 " + compactBatchOf(keep) + " 条压成提要（当前 " + tailCnt + "/" + trigger + "）";
+  }
+}
+function syncCompactSettingsUI() {
+  const on = $("#compactToggle").getAttribute("aria-checked") === "true";
+  $("#compactSubFields").hidden = !on;
+  updateCompactHint();
+}
+async function onManualCompactClick() {
+  if (sending || compactRunning) { showToast("正在处理中，稍等一下"); return; }
+  const url = $("#cfgUrl").value.trim();
+  const key = $("#cfgKey").value.trim();
+  if (!url || !key) { showToast("请先填写接口地址和密钥"); return; }
+  const btn = $("#compactNowBtn");
+  btn.disabled = true; btn.textContent = "正在压缩前情…";
+  try {
+    const tmpCfg = {
+      fmt: $("#cfgFmt").value,
+      url: url,
+      key: key,
+      model: $("#cfgModel").value.trim() || DEFAULT_MODEL,
+      compactModel: $("#cfgCompactModel").value.trim(),
+      context_turns: clampCtx($("#cfgCtx").value)
+    };
+    const r = await runContextCompact({ manual: true, cfgOverride: tmpCfg });
+    if (!r.compacted) {
+      showToast(r.reason === "too_short" ? "未压缩对话还不到 6 条，暂时不用压缩" : "当前没有需要压缩的对话");
+    } else {
+      compactCooldownUntil = 0;
+      $("#cfgCompactText").value = r.summary;
+      updateCompactHint();
+      renderChat(true);
+      showToast("已将 " + r.added + " 条旧对话压进前情提要");
+    }
+  } catch (err) {
+    showToast("压缩失败：" + ((err && err.message) || err));
+  } finally {
+    btn.disabled = false; btn.textContent = "立即压缩";
+  }
+}
+async function onClearCompactClick() {
+  const has = (state.compact && state.compact.summary) || $("#cfgCompactText").value.trim();
+  if (!has) { showToast("当前还没有前情提要"); return; }
+  const ok = await askConfirm({
+    title: "清空前情提要？",
+    msg: "清空后不会删除任何聊天记录，只是下次对话恢复从当前窗口开始重新积累。",
+    ok: "清空",
+    danger: true
+  });
+  if (!ok) return;
+  state.compact = defaultCompact();
+  compactCooldownUntil = 0;
+  save();
+  $("#cfgCompactText").value = "";
+  updateCompactHint();
+  renderChat(true);
+  showToast("已清空前情提要");
 }
 
 /* ---------- 联网搜索引擎（Tavily / 博查 / 接口原生） ---------- */
@@ -4675,13 +5027,34 @@ async function triggerReply() {
       return;
     }
 
-    const recent = mergeConsecutiveMessages(state.msgs.slice(-clampCtx(state.cfg.context_turns)));
-    let sysRule = buildSystemPrompt(recent);
+    if (state.cfg.autoCompact && Date.now() >= compactCooldownUntil) {
+      const keep = clampCtx(state.cfg.context_turns);
+      if (uncompactedTail().length >= compactTriggerOf(keep)) {
+        showTyping(true, herName() + "正在整理前情…");
+        try {
+          const cr = await runContextCompact({ signal: activeAbort.signal });
+          if (cr && cr.compacted) {
+            renderChat();
+            showTyping(true);
+            showToast("已自动压缩 " + cr.added + " 条旧对话进前情提要");
+          }
+        } catch (cErr) {
+          if (cErr && cErr.name === "AbortError") throw cErr;
+          compactCooldownUntil = Date.now() + 60000;
+          showToast("自动压缩跳过（" + ((cErr && cErr.message) || cErr) + "），先照常回复");
+          showTyping(true);
+        }
+      }
+    }
+
+    const ctx = buildChatContext();
+    const recent = ctx.apiMsgs;
+    let sysRule = buildSystemPrompt(ctx.sysMsgs);
     let useNativeSearch = false;
 
     if (state.cfg.webSearch) {
       const sp = state.cfg.searchProvider || "tavily";
-      const q = buildSearchQuery(recent);
+      const q = buildSearchQuery(ctx.sysMsgs);
       if (sp === "native") {
         useNativeSearch = true;
         showTyping(true, herName() + "正在联网翻找…");
@@ -4850,6 +5223,8 @@ function bindEvents() {
     const val = $("#editMsgTa").value.trim();
     if (idx < 0 || !val) return;
     state.msgs[idx].text = val;
+    const anchor = compactAnchorIndex();
+    if (anchor >= 0 && idx <= anchor) state.compact = defaultCompact();
     // 移除该条之后的回复重新触发
     state.msgs = state.msgs.slice(0, idx + 1);
     save(); closeLayer("editMsgLayer"); renderChat();
@@ -4998,6 +5373,14 @@ function bindEvents() {
     const cur = $("#modelBadgeToggle").getAttribute("aria-checked") === "true";
     $("#modelBadgeToggle").setAttribute("aria-checked", cur ? "false" : "true");
   });
+  $("#compactToggle").addEventListener("click", () => {
+    const cur = $("#compactToggle").getAttribute("aria-checked") === "true";
+    $("#compactToggle").setAttribute("aria-checked", cur ? "false" : "true");
+    syncCompactSettingsUI();
+  });
+  $("#cfgCtx").addEventListener("change", updateCompactHint);
+  $("#compactNowBtn").addEventListener("click", onManualCompactClick);
+  $("#compactClearBtn").addEventListener("click", onClearCompactClick);
   $("#anniStripToggle").addEventListener("click", () => {
     state.profile.showAnniStrip = !state.profile.showAnniStrip;
     $("#anniStripToggle").setAttribute("aria-checked", state.profile.showAnniStrip ? "true" : "false");
