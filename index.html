@@ -1178,6 +1178,34 @@
     .knob { transition: none; }
     .fx-layer { display: none; }
   }
+  /* 花费小票 */
+  .receipt { margin-top: 4px; padding: 0 4px; font-size: 11px; line-height: 1.5; color: var(--text3); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+  .receipt b { font-weight: 600; color: var(--text2); }
+  .row.me .receipt { text-align: right; }
+
+  /* 提炼记忆：可编辑审核 */
+  .ext-item { cursor: default; }
+  .ext-item-body .ext-field {
+    display: block; width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 7px 9px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 13px; line-height: 1.5;
+  }
+  .ext-item-body .ext-field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+  .ext-item-body textarea.ext-field { resize: vertical; min-height: 54px; }
+  .ext-item-body .ext-row { display: flex; gap: 6px; }
+  .ext-item-body .ext-row .ext-field { flex: 1; min-width: 0; }
+  .ext-item-body .ext-row select.ext-field { flex: 0 0 104px; }
+
+  /* 她的书页 */
+  .diary-list { display: flex; flex-direction: column; gap: 14px; }
+  .diary-card {
+    position: relative; padding: 14px 16px 10px; border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow-sm);
+    background: repeating-linear-gradient(to bottom, transparent 0 27px, color-mix(in srgb, var(--line) 80%, transparent) 27px 28px), var(--card);
+    background-position: 0 38px;
+  }
+  .diary-date { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 11.5px; color: var(--text3); letter-spacing: .06em; }
+  .diary-date strong { font-family: var(--serif); font-size: 15px; color: var(--text); letter-spacing: .12em; }
+  .diary-text { font-size: 14px; line-height: 28px; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .diary-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -1267,11 +1295,12 @@
         <h2 class="serif"><span id="drawerIcon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/><path class="a" d="M12 7.3v5.2M9.4 9.9h5.2"/></svg></span><span id="drawerTitle">记忆库</span></h2>
         <button class="icon-btn press" type="button" data-close="drawer" aria-label="关闭"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
       </header>
-      <div class="seg" id="drawerSeg" role="tablist" aria-label="切换手账模块">
+      <div class="seg" id="drawerSeg" role="tablist" aria-label="切换手账模块" style="--n:4">
         <span class="seg-ind" aria-hidden="true"></span>
         <button type="button" role="tab" id="tabMemories" data-tab="memories" aria-selected="true" aria-controls="drawerBody"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z"/><path class="a" d="M12 7.3v5.2M9.4 9.9h5.2"/></svg>记忆库</button>
         <button type="button" role="tab" id="tabBooks" data-tab="books" aria-selected="false" aria-controls="drawerBody"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M12 6.6C10 5.1 7.1 4.6 3.5 5.1v13.4c3.6-.5 6.5 0 8.5 1.5 2-1.5 4.9-2 8.5-1.5V5.1C16.9 4.6 14 5.1 12 6.6z"/><path d="M12 6.6C10 5.1 7.1 4.6 3.5 5.1v13.4c3.6-.5 6.5 0 8.5 1.5 2-1.5 4.9-2 8.5-1.5V5.1C16.9 4.6 14 5.1 12 6.6z"/><path class="a" d="M12 6.6V20"/></svg>书单</button>
         <button type="button" role="tab" id="tabMemos" data-tab="memos" aria-selected="false" aria-controls="drawerBody"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M5 4.5h14v9.3l-5.7 5.7H5z"/><path d="M5 4.5h14v9.3l-5.7 5.7H5z"/><path class="a" d="M13.3 19.5V14H19"/><path d="M8.5 9h7M8.5 12h4"/></svg>备忘</button>
+        <button type="button" role="tab" id="tabDiary" data-tab="diary" aria-selected="false" aria-controls="drawerBody"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M19.6 4.4c-6.6.2-11.2 4.6-12.2 11.6l1.3 1.3c7-1 11.4-5.6 10.9-12.9z"/><path d="M19.6 4.4c-6.6.2-11.2 4.6-12.2 11.6l1.3 1.3c7-1 11.4-5.6 10.9-12.9z"/><path d="M4 20.2 9.6 14.6"/><path class="a" d="M11.2 12.9 15.6 8.5"/></svg>书页</button>
       </div>
       <p class="drawer-tip" id="drawerTip"></p>
       <div class="drawer-body" id="drawerBody" role="tabpanel"></div>
@@ -1428,6 +1457,10 @@
               <span>流式打字机输出<small>实时分条吐字</small></span>
               <span class="track" aria-hidden="true"><span class="knob"></span></span>
             </button>
+            <button class="toggle-row" id="costToggle" type="button" role="switch" aria-checked="true">
+              <span>每轮花费小票<small id="costSummary">每条回复下方显示这一轮花了多少、缓存命中多少</small></span>
+              <span class="track" aria-hidden="true"><span class="knob"></span></span>
+            </button>
             <div class="field">
               <label class="flabel" for="cfgCtx">携带近期对话条数</label>
               <select id="cfgCtx" class="input">
@@ -1567,7 +1600,7 @@
     <div class="mask" data-close="extractLayer"></div>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="extractTitle">
       <h3 id="extractTitle" class="serif">提炼出的新记忆</h3>
-      <p style="margin:6px 0 6px">勾选值得长期记住的内容，加入长期记忆库：</p>
+      <p style="margin:6px 0 6px">可以先改一改措辞、补上触发词，再勾选收进长期记忆库：</p>
       <div class="extract-list" id="extractList"></div>
       <div class="btn-pair">
         <button class="btn ghost press" type="button" data-close="extractLayer">取消</button>
@@ -1856,6 +1889,10 @@ function defaultState() {
     anniversaries: [],
     books: [],
     todos: [],
+    diary: [],
+    costLog: [],
+    priceCache: {},
+    memExtractAt: 0,
     cfg: {
       fmt: "openai",
       url: "",
@@ -1874,7 +1911,8 @@ function defaultState() {
       searchProvider: "tavily",
       searchKey: "",
       searchMax: 5,
-      searchUrl: ""
+      searchUrl: "",
+      showCost: true
     },
     msgs: [
       { id: "msg_1", role: "assistant", text: "灯已经亮好啦。这里是一间只存放在你本机浏览器里的安静小屋。", t: Date.now() - 60000 },
@@ -1976,6 +2014,7 @@ function migrateState(raw) {
   if (typeof s.cfg.searchKey !== "string") s.cfg.searchKey = "";
   s.cfg.searchMax = clampSearchMax(s.cfg.searchMax);
   if (typeof s.cfg.searchUrl !== "string") s.cfg.searchUrl = "";
+  s.cfg.showCost = s.cfg.showCost === undefined ? true : !!s.cfg.showCost;
 
   // Profile
   const p = (s.profile && typeof s.profile === "object") ? s.profile : {};
@@ -2006,6 +2045,14 @@ function migrateState(raw) {
   s.memories = Array.isArray(s.memories) ? s.memories.map(normMemory).filter(Boolean) : d.memories;
   s.anniversaries = Array.isArray(s.anniversaries) ? s.anniversaries.map(normAnni).filter(Boolean) : d.anniversaries;
   if (s.anniversaries.length && !s.anniversaries.some(a => a.pinned)) s.anniversaries[0].pinned = true;
+  s.diary = Array.isArray(s.diary)
+    ? s.diary
+        .filter(x => x && typeof x.text === "string" && x.text.trim() && /^\d{4}-\d{2}-\d{2}$/.test(String(x.date || "")))
+        .map(x => ({ id: x.id ? String(x.id) : uid(), date: String(x.date), text: String(x.text), t: typeof x.t === "number" ? x.t : Date.now() }))
+    : [];
+  s.costLog = Array.isArray(s.costLog) ? s.costLog.filter(x => x && typeof x.t === "number" && typeof x.c === "number" && isFinite(x.c)) : [];
+  s.priceCache = (s.priceCache && typeof s.priceCache === "object" && !Array.isArray(s.priceCache)) ? s.priceCache : {};
+  s.memExtractAt = typeof s.memExtractAt === "number" ? s.memExtractAt : 0;
 
   s.msgs = Array.isArray(s.msgs)
     ? s.msgs.filter(m => m && typeof m === "object").map(m => Object.assign({ id: m.id || uid() }, m))
@@ -2516,6 +2563,10 @@ function appendMessage(m, animate, streaming) {
       stack.appendChild(makeReactBadge(m.react));
       row.classList.add("has-react");
     }
+    if (i === parts.length - 1 && !streaming && m.usage && state.cfg.showCost) {
+      const rc = makeReceipt(m);
+      if (rc) stack.appendChild(rc);
+    }
     if (role === "her") { if (slot) row.appendChild(slot); row.appendChild(stack); }
     else { row.appendChild(stack); if (slot) row.appendChild(slot); }
     insertIntoChat(row);
@@ -2892,7 +2943,7 @@ let sheetOpen = false;
 let editingMemId = null;
 
 function openDrawer(tab) {
-  drawerTab = ["memories", "books", "memos"].indexOf(tab) >= 0 ? tab : "memories";
+  drawerTab = ["memories", "books", "memos", "diary"].indexOf(tab) >= 0 ? tab : "memories";
   closeSheet();
   renderDrawer();
   openLayer("drawer");
@@ -2913,6 +2964,18 @@ function renderDrawer() {
   $("#drawerIcon").innerHTML = ic(isMem ? "bookmarkAdd" : (isBooks ? "book" : "note"));
   $("#fab").setAttribute("aria-label", isMem ? "新增一条记忆" : (isBooks ? "记一本书" : "记一笔账"));
   const body = $("#drawerBody");
+  const isDiary = drawerTab === "diary";
+  $("#tabDiary").setAttribute("aria-selected", isDiary ? "true" : "false");
+  $("#fab").hidden = isDiary || sheetOpen;
+  if (isDiary) {
+    $("#drawerTitle").textContent = "她的书页";
+    $("#drawerTip").textContent = n + "每天写给你的一小段日记。只存在这台设备里，不会带进聊天。";
+    $("#tabMemos").setAttribute("aria-selected", "false");
+    $("#drawerSeg").style.setProperty("--i", 3);
+    $("#drawerIcon").innerHTML = ic("quill");
+    renderDiaryBody(body);
+    return;
+  }
 
   if (isMem) {
     const enabledCnt = state.memories.filter(m => m.enabled).length;
@@ -2924,9 +2987,14 @@ function renderDrawer() {
       .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
     const catCls = c => "cat-" + Math.max(0, MEM_CATS.indexOf(c));
 
+    const extractNewCnt = state.memExtractAt ? state.msgs.filter(m => m.text && (m.t || 0) > state.memExtractAt).length : 0;
+    const extractHint = state.memExtractAt
+      ? ("上次整理后新增 " + extractNewCnt + " 条聊天，挑出值得长久记住的事，由你修改、勾选后收录")
+      : "读最近的聊天，挑出值得长久记住的事，由你修改、勾选后收录";
+
     body.innerHTML = `
       <div class="mem-toolbar">
-        <button class="mem-ai-btn press" type="button" id="aiExtractMemBtn">${ic("sparkle")}<span>从近期对话提炼长期记忆<small>读最近 24 条聊天，挑出值得长久记住的事，由你勾选收录</small></span></button>
+        <button class="mem-ai-btn press" type="button" id="aiExtractMemBtn">${ic("sparkle")}<span>从近期对话提炼长期记忆<small>${escapeHtml(extractHint)}</small></span></button>
         <div class="mem-stats">
           <div class="mem-stat"><strong>${state.memories.length}</strong><span>条记忆</span></div>
           <div class="mem-stat"><strong>${enabledCnt}</strong><span>正在生效</span></div>
@@ -3017,6 +3085,82 @@ function bookHash(s) {
   return h;
 }
 
+/* ---------- 她的书页（日记） ---------- */
+let diaryWriting = false;
+function diaryDateLabel(ds) {
+  const p = parseYMD(ds);
+  if (!p) return ds;
+  const w = "日一二三四五六".charAt(new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay());
+  const yNow = shParts(new Date()).y;
+  return (p.y !== yNow ? p.y + "年" : "") + p.m + "月" + p.d + "日 · 周" + w;
+}
+function clockOfTs(t) {
+  const p = shParts(new Date(t));
+  return String(p.h).padStart(2, "0") + ":" + String(p.min).padStart(2, "0");
+}
+function todaysChat() {
+  const today = todayStr();
+  return state.msgs.filter(m => m.t && dayOfTs(m.t) === today && (m.text || m.sticker || m.img) && !String(m.text || "").startsWith("（信号断了"));
+}
+function renderDiaryBody(body) {
+  const n = herName();
+  const today = todayStr();
+  const hasToday = state.diary.some(d => d.date === today);
+  const todayCnt = todaysChat().length;
+  const label = diaryWriting ? (n + "正在写…") : (hasToday ? "重写今天的书页" : ("让" + n + "写下今天的书页"));
+  const small = diaryWriting ? "别催，在斟酌措辞"
+    : (todayCnt ? ("读今天的 " + todayCnt + " 条聊天，写一小段只给你看的日记") : "今天还没怎么聊，聊几句再来吧");
+  const list = state.diary.length
+    ? '<div class="diary-list">' + state.diary.map(d => `
+        <article class="diary-card">
+          <div class="diary-date"><strong>${escapeHtml(diaryDateLabel(d.date))}</strong><span>${escapeHtml(clockOfTs(d.t))}</span></div>
+          <div class="diary-text">${escapeHtml(d.text)}</div>
+          <div class="diary-foot"><button class="mini-act danger press" type="button" data-act="deldiary" data-id="${escapeHtml(d.id)}" aria-label="撕掉这一页">${ic("trash")}</button></div>
+        </article>`).join("") + "</div>"
+    : '<p class="empty-tip">' + ic("quill") + "书页还是空白的。<br>聊完一天，点上面的按钮让" + escapeHtml(n) + "写一页。</p>";
+  body.innerHTML = `
+    <div class="mem-toolbar">
+      <button class="mem-ai-btn press" type="button" data-act="writediary"${diaryWriting ? " disabled" : ""}>${ic("quill")}<span>${escapeHtml(label)}<small>${escapeHtml(small)}</small></span></button>
+    </div>
+    ${list}`;
+}
+async function runDiaryWrite() {
+  if (diaryWriting) return;
+  if (!state.cfg.key || !state.cfg.url) { showToast("请先去设置页接通接口和密钥"); return; }
+  const todays = todaysChat();
+  if (todays.length < 2 || !todays.some(m => m.role === "user")) { showToast("今天还没怎么聊呢，聊几句再来写吧"); return; }
+  const today = todayStr();
+  if (state.diary.some(d => d.date === today)) {
+    const ok = await askConfirm({ title: "重写今天的书页？", msg: "今天已经写过一页了，重写会替换掉原来那页。", ok: "重写" });
+    if (!ok) return;
+  }
+  diaryWriting = true;
+  if (drawerTab === "diary") renderDrawer();
+  try {
+    const me = state.profile.myName || "他";
+    const transcript = todays.slice(-80).map(m => (m.role === "user" ? me : herName()) + "：" + messageTextForApi(m, false).slice(0, 300)).join("\n");
+    const sys = expandMacros(state.cfg.prompt || DEFAULT_PROMPT)
+      + "\n\n【当前身份设定】你在这间小屋里的名字是「" + herName() + "」。"
+      + "\n\n【现在要做的事】这不是聊天回复。一天快结束了，你独自翻开自己的书页写日记，这一页只给" + me + "一个人看。"
+      + "\n要求：第一人称，保持你平时的口吻和性格；150 到 300 字；记下今天聊天里让你在意的一两句话或一件小事，写出你当时没说出口的真实感受；"
+      + "只能依据下面的聊天记录，不要编造没发生过的事；不要用 ||| 分隔，不要写标题、日期或任何前缀，直接输出正文。";
+    let dUsage = null;
+    const raw = await callLLMRaw(sys, [{ role: "user", text: "【今天的聊天记录】\n" + transcript + "\n\n请写下今天的书页。" }], { stream: false, maxTokens: 1500, temperature: 0.85, onUsage: u => { dUsage = u; } });
+    const text = String(raw || "").replace(/\s*\|\|\|\s*/g, "\n").replace(/\[表情:[^\]]*\]/g, "").trim();
+    if (!text || text === "……") throw new Error("没有写出内容");
+    state.diary = state.diary.filter(d => d.date !== today);
+    state.diary.unshift({ id: uid(), date: today, text: text, t: Date.now() });
+    save();
+    logHelperCost(dUsage, "diary");
+    showToast("今天的书页写好了");
+  } catch (err) {
+    showToast("没写成：" + ((err && err.message) || err));
+  } finally {
+    diaryWriting = false;
+    if (drawerTab === "diary") renderDrawer();
+  }
+}
+
 async function onDrawerAction(e) {
   const catBtn = e.target.closest("[data-memcat]");
   if (catBtn) { memFilterCat = catBtn.dataset.memcat; renderDrawer(); return; }
@@ -3036,6 +3180,13 @@ async function onDrawerAction(e) {
   const i = +b.dataset.i;
   const id = b.dataset.id;
 
+  if (act === "writediary") { runDiaryWrite(); return; }
+  if (act === "deldiary") {
+    const d = state.diary.find(x => x.id === id); if (!d) return;
+    const ok = await askConfirm({ title: "撕掉这一页？", msg: diaryDateLabel(d.date) + " 的书页会被删除。", ok: "删除", danger: true });
+    if (ok) { state.diary = state.diary.filter(x => x.id !== id); save(); renderDrawer(); showToast("这一页已撕掉"); }
+    return;
+  }
   if (act === "pinmem") {
     const m = state.memories.find(x => x.id === id); if (!m) return;
     m.pinned = !m.pinned; save(); renderDrawer();
@@ -3188,34 +3339,44 @@ function closeSheet() {
 
 /* AI 一键从近期对话提炼长期记忆 */
 let pendingExtracted = [];
+let pendingExtractUntil = 0;
 async function runAiMemoryExtract() {
   if (!state.cfg.key || !state.cfg.url) { showToast("请先去设置页接通接口和密钥"); return; }
-  const recent = state.msgs.slice(-24).filter(m => m.text && !m.text.startsWith("（信号断了"));
+  const valid = state.msgs.filter(m => m.text && !m.text.startsWith("（信号断了"));
+  let recent = valid.filter(m => (m.t || 0) > (state.memExtractAt || 0)).slice(-60);
+  if (recent.length < 4) recent = valid.slice(-24);
   if (recent.length < 2) { showToast("近期对话太少，先多聊几句再提炼吧"); return; }
+  pendingExtractUntil = (recent[recent.length - 1] && recent[recent.length - 1].t) || Date.now();
   const btn = $("#aiExtractMemBtn");
   if (btn) { btn.disabled = true; btn.innerHTML = ic("sparkle") + "<span>正在翻阅近期聊天提炼记忆…<small>稍等一下，别催</small></span>"; }
   try {
     const transcript = recent.map(m => (m.role === "user" ? "他" : herName()) + "：" + m.text).join("\n");
     const existing = state.memories.slice(0, 20).map(m => "- " + m.title + "：" + m.content).join("\n") || "（空）";
-    const sys = `你是严谨的长期记忆整理助手。请从下面的双人聊天记录中，提炼 1 到 3 条真正值得长期记住的新事实、彼此约定、个人偏好或重要经历。
+    const sys = `你是严谨的长期记忆整理助手。请从下面的双人聊天记录中，提炼 1 到 4 条真正值得长期记住的新事实、彼此约定、个人偏好或重要经历。
 不要重复已有记忆；不要编造聊天里没说过的话。
 严格只输出一个 JSON 数组，不要有任何额外文字或代码块，每个元素格式：
 {"title":"不超过14字的标题","cat":"核心约定|彼此偏好|重要往事|日常碎片","content":"1到2句简洁准确的客观陈述"}`;
     const userPrompt = "【已有记忆】\n" + existing + "\n\n【近期聊天】\n" + transcript;
-    const raw = await callLLMRaw(sys, [{ role: "user", text: userPrompt }], { stream: false, maxTokens: 900, temperature: 0.3 });
+    let exUsage = null;
+    const raw = await callLLMRaw(sys, [{ role: "user", text: userPrompt }], { stream: false, maxTokens: 900, temperature: 0.3, onUsage: u => { exUsage = u; } });
+    logHelperCost(exUsage, "memory");
     const m = raw.match(/\[[\s\S]*\]/);
     const arr = m ? JSON.parse(m[0]) : [];
     const cleaned = (Array.isArray(arr) ? arr : []).map(x => normMemory(x)).filter(Boolean);
-    if (!cleaned.length) { showToast("近期对话里暂时没有需要新增的长期记忆"); return; }
+    if (!cleaned.length) { state.memExtractAt = pendingExtractUntil; save(); showToast("近期对话里暂时没有需要新增的长期记忆"); return; }
     pendingExtracted = cleaned;
     $("#extractList").innerHTML = cleaned.map((it, idx) => `
-      <label class="ext-item">
-        <input type="checkbox" data-exti="${idx}" checked>
+      <div class="ext-item">
+        <input type="checkbox" data-exti="${idx}" checked aria-label="收录这一条">
         <div class="ext-item-body">
-          <strong><span class="mem-cat cat-${Math.max(0, MEM_CATS.indexOf(it.cat))}" style="margin-right:5px">${escapeHtml(it.cat)}</span>${escapeHtml(it.title)}</strong>
-          <div>${escapeHtml(it.content)}</div>
+          <div class="ext-row">
+            <input class="ext-field" data-ext-title="${idx}" maxlength="40" value="${escapeHtml(it.title)}" aria-label="标题">
+            <select class="ext-field" data-ext-cat="${idx}" aria-label="分类">${MEM_CATS.map(c => `<option value="${c}"${c === it.cat ? " selected" : ""}>${c}</option>`).join("")}</select>
+          </div>
+          <textarea class="ext-field" data-ext-content="${idx}" rows="2" maxlength="2000" aria-label="记忆内容">${escapeHtml(it.content)}</textarea>
+          <input class="ext-field" data-ext-trig="${idx}" maxlength="600" placeholder="触发关键词（选填，逗号隔开；留空则常驻生效）" aria-label="触发关键词">
         </div>
-      </label>`).join("");
+      </div>`).join("");
     openLayer("extractLayer");
   } catch (err) {
     showToast("提炼失败：" + ((err && err.message) || err));
@@ -3629,6 +3790,8 @@ function openSettings() {
   $("#cfgSearchUrl").value = c.searchUrl || "";
   syncSearchSettingsUI();
   $("#streamToggle").setAttribute("aria-checked", c.stream ? "true" : "false");
+  $("#costToggle").setAttribute("aria-checked", c.showCost ? "true" : "false");
+  updateCostSummary();
   $("#cfgCtx").value = String(clampCtx(c.context_turns));
   $("#cfgTemp").value = String(clampTemp(c.temperature));
   $("#cfgTempVal").textContent = clampTemp(c.temperature).toFixed(2);
@@ -3662,6 +3825,7 @@ function saveSettings() {
     temperature: clampTemp($("#cfgTemp").value),
     context_turns: clampCtx($("#cfgCtx").value),
     stream: $("#streamToggle").getAttribute("aria-checked") === "true",
+    showCost: $("#costToggle").getAttribute("aria-checked") === "true",
     preset: pendingPreset,
     prompt: $("#cfgPrompt").value.trim() || DEFAULT_PROMPT,
     postNote: $("#cfgPostNote").value.trim(),
@@ -3963,6 +4127,170 @@ function textFromClaude(data) {
   return data.content.filter(b => b && b.type === "text").map(b => b.text || "").join("");
 }
 
+/* ---------- 花费小票：用量解析、单价与累计 ---------- */
+const PRICE_TTL = 3 * 24 * 3600 * 1000;
+let priceFetching = null;
+
+function normUsage(u, fmt) {
+  if (!u || typeof u !== "object") return null;
+  const n = v => (typeof v === "number" && isFinite(v) && v > 0) ? v : 0;
+  let inp = 0, out = 0, cr = 0, cw = 0;
+  if (fmt === "claude") {
+    inp = n(u.input_tokens); out = n(u.output_tokens);
+    cr = n(u.cache_read_input_tokens); cw = n(u.cache_creation_input_tokens);
+  } else {
+    const det = (u.prompt_tokens_details && typeof u.prompt_tokens_details === "object") ? u.prompt_tokens_details : {};
+    const prompt = n(u.prompt_tokens) || n(u.input_tokens);
+    cr = n(det.cached_tokens) || n(u.cache_read_input_tokens);
+    cw = n(det.cache_creation_tokens) || n(det.cache_write_tokens) || n(u.cache_creation_input_tokens);
+    inp = Math.max(0, prompt - cr - cw);
+    out = n(u.completion_tokens) || n(u.output_tokens);
+  }
+  if (!inp && !out && !cr && !cw) return null;
+  const r = { inp: inp, out: out, cr: cr, cw: cw };
+  if (typeof u.cost === "number" && isFinite(u.cost) && u.cost >= 0) r.cost = u.cost;
+  return r;
+}
+function mergeUsageRaw(acc, u) {
+  if (!u || typeof u !== "object") return acc;
+  const out = Object.assign({}, acc || {});
+  Object.keys(u).forEach(k => {
+    const v = u[k];
+    if (typeof v === "number") out[k] = Math.max(typeof out[k] === "number" ? out[k] : 0, v);
+    else if (v && typeof v === "object" && !Array.isArray(v)) out[k] = mergeUsageRaw(out[k], v);
+  });
+  return out;
+}
+function usageRecord(u, model) { return u ? Object.assign({ model: model }, u) : null; }
+function modelsEndpoint(cfg) {
+  let base = String(cfg.url || "").replace(/\/+$/, "").replace(/\/(chat\/completions|messages)$/, "");
+  return base.endsWith("/v1") ? base + "/models" : base + "/v1/models";
+}
+function priceFor(model) {
+  const p = (state.priceCache || {})[model];
+  return (p && typeof p.in === "number") ? p : null;
+}
+async function fetchPriceFor(model) {
+  try {
+    const res = await fetch(modelsEndpoint(state.cfg), { headers: { "Authorization": "Bearer " + state.cfg.key } });
+    const pc = Object.assign({}, state.priceCache || {});
+    let entry = { missing: true, ts: Date.now() };
+    if (res.ok) {
+      const data = await res.json();
+      const list = Array.isArray(data && data.data) ? data.data : [];
+      const hit = list.find(it => it && it.id === model)
+        || list.find(it => it && it.id && (String(it.id).endsWith("/" + model) || String(model).endsWith("/" + it.id)));
+      const perM = v => { const x = parseFloat(v); return (isFinite(x) && x >= 0) ? x * 1e6 : null; };
+      if (hit) {
+        const pin = perM(hit.input_price), pout = perM(hit.output_price);
+        if (pin !== null && pout !== null) {
+          const pcw = perM(hit.caching_price), pcr = perM(hit.cached_price);
+          entry = { in: pin, out: pout, cw: pcw === null ? pin * 1.25 : pcw, cr: pcr === null ? pin * 0.1 : pcr, ts: Date.now() };
+        }
+      }
+    }
+    pc[model] = entry;
+    state.priceCache = pc;
+    save();
+  } catch (e) { /* 取不到单价时只显示用量 */ }
+}
+async function ensurePrice(model) {
+  const raw = (state.priceCache || {})[model];
+  if (raw && Date.now() - (raw.ts || 0) < PRICE_TTL) return priceFor(model);
+  if (!state.cfg.url || !state.cfg.key) return priceFor(model);
+  if (!priceFetching) priceFetching = fetchPriceFor(model).finally(() => { priceFetching = null; });
+  await priceFetching;
+  return priceFor(model);
+}
+function costOf(u, p) {
+  if (!u) return null;
+  if (typeof u.cost === "number") return u.cost;
+  if (!p) return null;
+  return ((u.inp || 0) * p.in + (u.cw || 0) * p.cw + (u.cr || 0) * p.cr + (u.out || 0) * p.out) / 1e6;
+}
+function dayOfTs(t) { const p = shParts(new Date(t)); return toDateStr(p.y, p.m, p.d); }
+function logCost(cost, kind) {
+  if (typeof cost !== "number" || !isFinite(cost)) return;
+  const cutoff = Date.now() - 62 * 86400000;
+  state.costLog = (state.costLog || []).filter(x => x.t >= cutoff);
+  state.costLog.push({ t: Date.now(), c: cost, k: kind || "chat" });
+}
+function costSumWhere(pred) { return (state.costLog || []).reduce((s, x) => s + (pred(dayOfTs(x.t)) ? x.c : 0), 0); }
+function costSumDay(ds) { return costSumWhere(d => d === ds); }
+function costSumMonth(ym) { return costSumWhere(d => d.slice(0, 7) === ym); }
+function fmtUSD(v) {
+  const x = Math.max(0, v || 0);
+  return "$" + (x >= 1 ? x.toFixed(2) : (x >= 0.01 ? x.toFixed(3) : x.toFixed(4)));
+}
+function fmtTok(nv) {
+  const x = nv || 0;
+  return x >= 1000 ? (x / 1000).toFixed(x >= 10000 ? 0 : 1) + "k" : String(x);
+}
+function makeReceipt(m) {
+  const u = m && m.usage;
+  if (!u) return null;
+  const el = document.createElement("div");
+  el.className = "receipt";
+  const totalIn = (u.inp || 0) + (u.cr || 0) + (u.cw || 0);
+  const bits = [];
+  bits.push(typeof u.cost === "number" ? ("本轮 <b>" + fmtUSD(u.cost) + "</b>") : "本轮单价未取到");
+  let inTxt = "输入 " + fmtTok(totalIn);
+  if (u.cr) inTxt += "（缓存命中 " + Math.round(u.cr / Math.max(1, totalIn) * 100) + "%）";
+  else if (u.cw) inTxt += "（写入缓存）";
+  bits.push(inTxt);
+  bits.push("输出 " + fmtTok(u.out || 0));
+  if (typeof u.dayTotal === "number" && u.dayTotal > 0) bits.push("当日累计 " + fmtUSD(u.dayTotal));
+  el.innerHTML = bits.join(" · ");
+  return el;
+}
+function refreshReceipt(msg) {
+  if (!msg || !msg.id) return;
+  const rows = document.querySelectorAll('#chatBox .row[data-msgid="' + String(msg.id).replace(/["\\]/g, "") + '"]');
+  const row = rows[rows.length - 1];
+  if (!row) return;
+  const stack = row.querySelector(".stack");
+  if (!stack) return;
+  const old = stack.querySelector(".receipt");
+  const rc = state.cfg.showCost ? makeReceipt(msg) : null;
+  if (old && rc) old.replaceWith(rc);
+  else if (old) old.remove();
+  else if (rc) stack.appendChild(rc);
+}
+async function settleUsageCost(msg, kind) {
+  try {
+    const u = msg && msg.usage;
+    if (!u) return;
+    if (typeof u.cost !== "number") {
+      const price = await ensurePrice(u.model);
+      const c = costOf(u, price);
+      if (typeof c === "number") u.cost = c;
+    }
+    if (typeof u.cost === "number") {
+      logCost(u.cost, kind);
+      u.dayTotal = costSumDay(todayStr());
+    }
+    save();
+    refreshReceipt(msg);
+  } catch (e) { /* 小票失败不影响聊天 */ }
+}
+async function logHelperCost(u, kind) {
+  try {
+    if (!u) return;
+    const rec = usageRecord(u, state.cfg.model || DEFAULT_MODEL);
+    const c = costOf(rec, typeof rec.cost === "number" ? null : await ensurePrice(rec.model));
+    if (typeof c === "number") { logCost(c, kind); save(); }
+  } catch (e) { /* ignore */ }
+}
+function updateCostSummary() {
+  const el = $("#costSummary");
+  if (!el) return;
+  const ds = todayStr();
+  const t = costSumDay(ds), mo = costSumMonth(ds.slice(0, 7));
+  el.textContent = (t > 0 || mo > 0)
+    ? ("今日 " + fmtUSD(t) + " · 本月 " + fmtUSD(mo) + "（含记忆整理与书页）")
+    : "每条回复下方显示这一轮花了多少、缓存命中多少";
+}
+
 /* ---------- 联网搜索引擎（Tavily / 博查 / 接口原生） ---------- */
 function buildSearchQuery(recentMsgs) {
   for (let i = recentMsgs.length - 1; i >= 0; i--) {
@@ -4087,6 +4415,7 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
   const onSources = typeof o.onSources === "function" ? o.onSources : null;
   const nativeSearch = !!o.nativeSearch;
   const signal = o.signal;
+  const onUsage = typeof o.onUsage === "function" ? o.onUsage : null;
 
   if (fmt !== "claude") {
     const endpoint = base.endsWith("/chat/completions") ? base : (base.endsWith("/v1") ? base + "/chat/completions" : base + "/v1/chat/completions");
@@ -4105,6 +4434,7 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
     const body = { model: model, messages: messages, temperature: temp, max_tokens: maxTokens, stream: wantStream };
     if (effort) body.reasoning_effort = effort;
     if (nativeSearch) body.web_search_options = { search_context_size: "medium" };
+    if (onUsage && wantStream) body.stream_options = { include_usage: true };
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
@@ -4113,6 +4443,7 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
     });
     if (!wantStream || !res.body || (res.headers.get("content-type") || "").indexOf("text/event-stream") < 0) {
       const data = await readJson(res);
+      if (onUsage) onUsage(normUsage(data.usage, "openai"));
       if (onSources && data.choices && data.choices[0] && data.choices[0].message) {
         const s = extractSourcesFromOpenAIMsg(data.choices[0].message);
         if (s.length) onSources(s);
@@ -4122,7 +4453,7 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
       return t;
     }
     if (!res.ok) await readJson(res);
-    return await consumeSSE(res.body, "openai", onDelta, onSources);
+    return await consumeSSE(res.body, "openai", onDelta, onSources, onUsage);
   }
 
   const endpoint = base.endsWith("/messages") ? base : (base.endsWith("/v1") ? base + "/messages" : base + "/v1/messages");
@@ -4155,6 +4486,7 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
   });
   if (!wantStream || !res.body || (res.headers.get("content-type") || "").indexOf("text/event-stream") < 0) {
     const data = await readJson(res);
+    if (onUsage) onUsage(normUsage(data.usage, "claude"));
     if (onSources && Array.isArray(data.content)) {
       const s = extractSourcesFromClaudeBlocks(data.content);
       if (s.length) onSources(s);
@@ -4164,13 +4496,14 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
     return t;
   }
   if (!res.ok) await readJson(res);
-  return await consumeSSE(res.body, "claude", onDelta, onSources);
+  return await consumeSSE(res.body, "claude", onDelta, onSources, onUsage);
 }
 
-async function consumeSSE(readable, fmt, onDelta, onSources) {
+async function consumeSSE(readable, fmt, onDelta, onSources, onUsage) {
   const reader = readable.getReader();
   const dec = new TextDecoder("utf-8");
   let buf = "", full = "";
+  let usageAcc = null;
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -4184,6 +4517,8 @@ async function consumeSSE(readable, fmt, onDelta, onSources) {
       let j;
       try { j = JSON.parse(payload); } catch (e) { continue; }
       let piece = "";
+      if (j.usage && typeof j.usage === "object") usageAcc = mergeUsageRaw(usageAcc, j.usage);
+      if (j.message && j.message.usage) usageAcc = mergeUsageRaw(usageAcc, j.message.usage);
       if (fmt === "claude") {
         if (j.type === "content_block_delta" && j.delta && j.delta.type === "text_delta") piece = j.delta.text || "";
         else if (onSources && j.type === "content_block_start" && j.content_block) {
@@ -4201,6 +4536,7 @@ async function consumeSSE(readable, fmt, onDelta, onSources) {
       if (piece) { full += piece; if (onDelta) onDelta(full); }
     }
   }
+  if (onUsage && usageAcc) { try { onUsage(normUsage(usageAcc, fmt)); } catch (e) { /* ignore */ } }
   return full || "……";
 }
 
@@ -4226,6 +4562,8 @@ async function triggerReply() {
   let streamBubbles = [];
   let accumulated = "";
   const searchSources = [];
+  let turnUsage = null;
+  const turnModel = state.cfg.model || DEFAULT_MODEL;
 
   function updateLiveBubbles(fullText) {
     accumulated = fullText;
@@ -4297,7 +4635,8 @@ async function triggerReply() {
       stream: !!state.cfg.stream,
       signal: activeAbort.signal,
       nativeSearch: useNativeSearch,
-      onSources: list => pushUniqueSources(searchSources, list)
+      onSources: list => pushUniqueSources(searchSources, list),
+      onUsage: u => { turnUsage = u; }
     };
 
     if (state.cfg.stream) {
@@ -4311,10 +4650,12 @@ async function triggerReply() {
       parts.forEach((pt, idx) => {
         const m = { id: uid(), role: "assistant", text: pt, t: Date.now() };
         if (idx === parts.length - 1 && searchSources.length) m.sources = searchSources.slice();
+        if (idx === parts.length - 1 && turnUsage) m.usage = usageRecord(turnUsage, turnModel);
         state.msgs.push(m);
       });
       save();
       renderChat();
+      settleUsageCost(state.msgs[state.msgs.length - 1], "chat");
       celebrateIfSweet(replyText || accumulated);
     } else {
       replyText = await callLLMRaw(sysRule, recent, llmOpt);
@@ -4325,8 +4666,10 @@ async function triggerReply() {
         showTyping(false);
         const m = { id: uid(), role: "assistant", text: parts[i], t: Date.now() };
         if (i === parts.length - 1 && searchSources.length) m.sources = searchSources.slice();
+        if (i === parts.length - 1 && turnUsage) m.usage = usageRecord(turnUsage, turnModel);
         state.msgs.push(m); save(); appendMessage(m, true, false); scrollBottom(true);
       }
+      settleUsageCost(state.msgs[state.msgs.length - 1], "chat");
       celebrateIfSweet(replyText);
     }
   } catch (err) {
@@ -4443,12 +4786,24 @@ function bindEvents() {
   $("#extractConfirmBtn").addEventListener("click", () => {
     let added = 0;
     document.querySelectorAll("#extractList input[type='checkbox']").forEach(cb => {
-      if (cb.checked) {
-        const it = pendingExtracted[+cb.dataset.exti];
-        if (it) { state.memories.unshift(it); added++; }
-      }
+      if (!cb.checked) return;
+      const idx = +cb.dataset.exti;
+      const base = pendingExtracted[idx];
+      if (!base) return;
+      const q = attr => document.querySelector("#extractList [" + attr + "='" + idx + "']");
+      const content = (q("data-ext-content") ? q("data-ext-content").value : base.content).trim();
+      if (!content) return;
+      const it = normMemory({
+        title: (q("data-ext-title") ? q("data-ext-title").value : base.title).trim() || content.slice(0, 16),
+        content: content,
+        cat: q("data-ext-cat") ? q("data-ext-cat").value : base.cat,
+        triggers: (q("data-ext-trig") ? q("data-ext-trig").value : "").split(/[,，、\n]+/).map(s => s.trim()).filter(Boolean)
+      });
+      if (it) { state.memories.unshift(it); added++; }
     });
-    if (added) { save(); showToast("已收录 " + added + " 条长期记忆"); }
+    state.memExtractAt = pendingExtractUntil || Date.now();
+    save();
+    if (added) showToast("已收录 " + added + " 条长期记忆");
     closeLayer("extractLayer");
     renderDrawer();
   });
@@ -4489,6 +4844,7 @@ function bindEvents() {
   $("#tabMemories").addEventListener("click", () => { drawerTab = "memories"; closeSheet(); renderDrawer(); });
   $("#tabBooks").addEventListener("click", () => { drawerTab = "books"; closeSheet(); renderDrawer(); });
   $("#tabMemos").addEventListener("click", () => { drawerTab = "memos"; closeSheet(); renderDrawer(); });
+  $("#tabDiary").addEventListener("click", () => { drawerTab = "diary"; closeSheet(); renderDrawer(); });
   $("#drawerBody").addEventListener("click", onDrawerAction);
   $("#fab").addEventListener("click", () => openSheet());
 
@@ -4559,6 +4915,10 @@ function bindEvents() {
   $("#streamToggle").addEventListener("click", () => {
     const cur = $("#streamToggle").getAttribute("aria-checked") === "true";
     $("#streamToggle").setAttribute("aria-checked", cur ? "false" : "true");
+  });
+  $("#costToggle").addEventListener("click", () => {
+    const cur = $("#costToggle").getAttribute("aria-checked") === "true";
+    $("#costToggle").setAttribute("aria-checked", cur ? "false" : "true");
   });
   $("#anniStripToggle").addEventListener("click", () => {
     state.profile.showAnniStrip = !state.profile.showAnniStrip;
