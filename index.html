@@ -1239,6 +1239,19 @@
   .group.folded .fold-chev { transform: rotate(-90deg); }
   .group.folded > .card { display: none; }
 
+  /* 本机存储空间状态条 */
+  .store-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .store-badges { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .store-pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 500; background: var(--accent-soft); color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+  }
+  .store-pill.muted { background: var(--card-2); color: var(--text2); border-color: var(--line); }
+  .store-bar { height: 6px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); overflow: hidden; margin: 9px 0 7px; }
+  .store-fill { height: 100%; width: 2%; min-width: 6px; border-radius: 999px; background: var(--accent-grad); transition: width .4s var(--ease); }
+  .store-meta { font-size: 12px; line-height: 1.55; color: var(--text2); font-variant-numeric: tabular-nums; }
+
   /* 头像旁模型徽章 */
   .model-badge {
     display: inline-flex; align-items: center; gap: 4.5px;
@@ -1656,6 +1669,17 @@
         <div class="group">
           <div class="group-label"><span class="gl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="d" x="3.5" y="4.5" width="17" height="4.6" rx="1.3"/><rect x="3.5" y="4.5" width="17" height="4.6" rx="1.3"/><path d="M5 9.1v8.9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9.1"/><path class="a" d="M10 13h4"/></svg>数据与备份</span></div>
           <div class="card">
+            <div class="field" id="storageField">
+              <div class="store-head">
+                <div class="store-badges">
+                  <span class="store-pill" id="storeEngineBadge">IndexedDB 大容量</span>
+                  <span class="store-pill muted" id="storePersistBadge">检测中…</span>
+                </div>
+                <button class="btn ghost sm press" id="reqPersistBtn" type="button" hidden>开启持久保护</button>
+              </div>
+              <div class="store-bar" aria-hidden="true"><div class="store-fill" id="storeFill"></div></div>
+              <div class="store-meta" id="storeMeta">正在统计本机存储空间…</div>
+            </div>
             <div class="field">
               <div class="btn-pair">
                 <button class="btn ghost press" id="exportBtn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path class="a" d="M4.5 16.5v1.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-1.5"/></svg>导出备份</button>
@@ -1851,6 +1875,10 @@ const FALLBACK_ME = "data:image/svg+xml;utf8," + encodeURIComponent(`
 
 const DEFAULT_AVATAR_PATH = "stickers/抱书.png";
 const LS_KEY = "xiaoKePhone_v1";
+const IDB_NAME = "xiaoKePhone_db";
+const IDB_STORE = "kv";
+const IDB_KEY = "state";
+const LS_MIRROR_LIMIT = 3500000;
 const OLD_DEFAULT_MODEL = "claude-sonnet-4-5-20250929";
 const DEFAULT_MODEL = "claude-opus-5.5";
 const EFFORTS = ["", "minimal", "low", "medium", "high", "xhigh", "max"];
@@ -2285,19 +2313,138 @@ function calcAnniInfo(a, refStr) {
   };
 }
 
-let state = migrateState((function () {
+/* ---------- 本机大容量存储引擎（IndexedDB 主存 + localStorage 自动迁移与小体积双写兜底） ---------- */
+let state = defaultState();
+let idbDb = null, idbAvailable = false, idbCommitted = false, storeReady = false, idbWriting = false, idbDirty = false, lsOverflow = false;
+
+function readLSState() {
   try { return JSON.parse(localStorage.getItem(LS_KEY) || "null"); }
   catch (e) { return null; }
-})());
+}
+function idbOpen() {
+  return new Promise(resolve => {
+    if (!("indexedDB" in window)) { resolve(null); return; }
+    let settled = false;
+    const done = db => { if (!settled) { settled = true; resolve(db); } };
+    const timer = setTimeout(() => done(null), 2500);
+    try {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = () => {
+        clearTimeout(timer);
+        const db = req.result;
+        db.onversionchange = () => { try { db.close(); } catch (e) {} idbDb = null; };
+        done(db);
+      };
+      req.onerror = () => { clearTimeout(timer); done(null); };
+      req.onblocked = () => { clearTimeout(timer); done(null); };
+    } catch (e) { clearTimeout(timer); done(null); }
+  });
+}
+function idbGet(key) {
+  return new Promise(resolve => {
+    if (!idbDb) { resolve(null); return; }
+    try {
+      const tx = idbDb.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
+      req.onerror = () => resolve(null);
+    } catch (e) { resolve(null); }
+  });
+}
+function idbPut(key, val) {
+  return new Promise((resolve, reject) => {
+    if (!idbDb) { reject(new Error("IndexedDB unavailable")); return; }
+    try {
+      const tx = idbDb.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(val, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error || new Error("IDB write error"));
+      tx.onabort = () => reject(tx.error || new Error("IDB abort"));
+    } catch (e) { reject(e); }
+  });
+}
+function idbSaveQueued() {
+  if (!idbDb) return;
+  if (idbWriting) { idbDirty = true; return; }
+  idbWriting = true; idbDirty = false;
+  idbPut(IDB_KEY, state)
+    .then(() => { idbCommitted = true; })
+    .catch(err => { showToast("本机数据库写入失败（" + ((err && err.name) || "空间不足") + "），建议先导出备份"); })
+    .finally(() => {
+      idbWriting = false;
+      if (idbDirty) idbSaveQueued();
+    });
+}
+async function loadInitialState() {
+  const lsRaw = readLSState();
+  idbDb = await idbOpen();
+  idbAvailable = !!idbDb;
+  const idbRaw = idbAvailable ? await idbGet(IDB_KEY) : null;
+  const hasLsData = !!(lsRaw && typeof lsRaw === "object" && !lsRaw.__idb);
+  const hasIdbData = !!(idbRaw && typeof idbRaw === "object");
+  if (hasIdbData) idbCommitted = true;
+
+  let chosen = null, needSyncIdb = false;
+  if (hasIdbData && hasLsData) {
+    const tIdb = typeof idbRaw._savedAt === "number" ? idbRaw._savedAt : 0;
+    const tLs = typeof lsRaw._savedAt === "number" ? lsRaw._savedAt : 0;
+    if (tLs > tIdb) { chosen = lsRaw; needSyncIdb = true; }
+    else { chosen = idbRaw; }
+  } else if (hasIdbData) {
+    chosen = idbRaw;
+  } else if (hasLsData) {
+    chosen = lsRaw;
+    needSyncIdb = idbAvailable;
+  }
+
+  state = migrateState(chosen);
+  if (chosen && typeof chosen._savedAt === "number") state._savedAt = chosen._savedAt;
+  storeReady = true;
+  if (needSyncIdb && idbAvailable) {
+    state._savedAt = Date.now();
+    try { await idbPut(IDB_KEY, state); idbCommitted = true; } catch (e) {}
+    try {
+      const json = JSON.stringify(state);
+      if (json.length <= LS_MIRROR_LIMIT) localStorage.setItem(LS_KEY, json);
+      else if (idbCommitted) localStorage.setItem(LS_KEY, JSON.stringify({ __idb: 1, _savedAt: state._savedAt }));
+    } catch (e) {}
+  }
+  if (navigator.storage && typeof navigator.storage.persist === "function") {
+    navigator.storage.persist().catch(() => {});
+  }
+}
 
 function herName() { return (state.profile && state.profile.herName) || DEFAULT_HER_NAME; }
 function roomTitle() { return (state.profile && state.profile.roomTitle) || (herName() + "的小屋"); }
 
 function save() {
+  if (!storeReady) return true;
+  state._savedAt = Date.now();
+  if (idbAvailable) idbSaveQueued();
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify(state));
+    const json = JSON.stringify(state);
+    if (json.length <= LS_MIRROR_LIMIT) {
+      localStorage.setItem(LS_KEY, json);
+      lsOverflow = false;
+    } else if (idbAvailable) {
+      if (idbCommitted) localStorage.setItem(LS_KEY, JSON.stringify({ __idb: 1, _savedAt: state._savedAt }));
+      lsOverflow = true;
+    } else {
+      localStorage.setItem(LS_KEY, json);
+    }
     return true;
   } catch (e) {
+    if (idbAvailable) {
+      lsOverflow = true;
+      if (idbCommitted) {
+        try { localStorage.setItem(LS_KEY, JSON.stringify({ __idb: 1, _savedAt: state._savedAt })); } catch (e2) {}
+      }
+      return true;
+    }
     try {
       let lastImg = -1;
       for (let i = state.msgs.length - 1; i >= 0; i--) { if (state.msgs[i].img) { lastImg = i; break; } }
@@ -2320,6 +2467,57 @@ function save() {
       return false;
     }
   }
+}
+
+function fmtBytes(n) {
+  const b = Math.max(0, Number(n) || 0);
+  if (b >= 1024 * 1024 * 1024) return (b / (1024 * 1024 * 1024)).toFixed(b >= 10 * 1024 * 1024 * 1024 ? 1 : 2) + " GB";
+  if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(b >= 10 * 1024 * 1024 ? 1 : 2) + " MB";
+  if (b >= 1024) return (b / 1024).toFixed(0) + " KB";
+  return b + " B";
+}
+async function updateStorageUI() {
+  const eng = $("#storeEngineBadge"), per = $("#storePersistBadge"), btn = $("#reqPersistBtn"), fill = $("#storeFill"), meta = $("#storeMeta");
+  if (!eng || !meta) return;
+  eng.textContent = idbAvailable ? "IndexedDB 大容量" : "localStorage 兼容";
+  eng.classList.toggle("muted", !idbAvailable);
+  let dataBytes = 0;
+  try { dataBytes = new Blob([JSON.stringify(state)]).size; } catch (e) { dataBytes = JSON.stringify(state).length * 2; }
+  const msgCnt = Array.isArray(state.msgs) ? state.msgs.length : 0;
+  const imgCnt = Array.isArray(state.msgs) ? state.msgs.filter(m => m && m.img).length : 0;
+  let quota = 0, usage = 0, persisted = null;
+  try {
+    if (navigator.storage && navigator.storage.estimate) {
+      const est = await navigator.storage.estimate();
+      quota = est.quota || 0;
+      usage = est.usage || 0;
+    }
+    if (navigator.storage && navigator.storage.persisted) {
+      persisted = await navigator.storage.persisted();
+    }
+  } catch (e) {}
+  if (persisted === true) {
+    per.textContent = "持久存储保护中";
+    per.classList.remove("muted");
+    btn.hidden = true;
+  } else if (persisted === false && navigator.storage && navigator.storage.persist) {
+    per.textContent = "标准本地存储";
+    per.classList.add("muted");
+    btn.hidden = false;
+  } else {
+    per.textContent = "本机本地存储";
+    per.classList.add("muted");
+    btn.hidden = true;
+  }
+  const denom = idbAvailable ? (quota || 512 * 1024 * 1024) : (5 * 1024 * 1024);
+  const usedForBar = Math.max(dataBytes, idbAvailable ? usage : dataBytes);
+  const pct = Math.max(1.5, Math.min(100, (usedForBar / Math.max(1, denom)) * 100));
+  fill.style.width = pct.toFixed(1) + "%";
+  const detail = "小屋数据 " + fmtBytes(dataBytes) + "（" + msgCnt + " 条消息" + (imgCnt ? (" · " + imgCnt + " 张图") : "") + "）";
+  const cap = idbAvailable
+    ? (quota ? (" · 浏览器可用额度约 " + fmtBytes(quota)) : " · 支持数百 MB 以上")
+    : " · 上限约 5 MB";
+  meta.textContent = detail + cap;
 }
 
 /* ---------- 通用工具 ---------- */
@@ -4175,6 +4373,7 @@ function openSettings() {
   renderThemeGrid();
   $("#anniStripToggle").setAttribute("aria-checked", state.profile.showAnniStrip ? "true" : "false");
   $("#ambientToggle").setAttribute("aria-checked", state.profile.ambient ? "true" : "false");
+  updateStorageUI();
   $("#settings .page-body").scrollTop = 0;
   settingsSnap = settingsSnapshot();
   openLayer("settings");
@@ -4285,6 +4484,7 @@ async function exportBackup() {
   });
   if (withKey == null) return;
   const data = JSON.parse(JSON.stringify(state));
+  delete data._savedAt;
   if (!withKey && data.cfg) { data.cfg.key = ""; data.cfg.searchKey = ""; }
   const payload = { app: "xiaoKePhone", version: 2, exportedAt: new Date().toISOString(), data: data };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -5716,6 +5916,14 @@ function bindEvents() {
   });
   $("#myAvClear").addEventListener("click", () => { pendingMine = ""; renderAvatarPreviews(); });
   $("#exportBtn").addEventListener("click", exportBackup);
+  $("#reqPersistBtn").addEventListener("click", async () => {
+    if (!navigator.storage || !navigator.storage.persist) return;
+    try {
+      const ok = await navigator.storage.persist();
+      showToast(ok ? "已开启本机持久存储保护" : "浏览器暂按默认策略管理（加到桌面 PWA 后更容易获批）");
+    } catch (e) { showToast("申请持久存储未成功"); }
+    updateStorageUI();
+  });
   $("#importBtn").addEventListener("click", () => $("#importFile").click());
   $("#importFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) importBackup(f); });
   $("#clearBtn").addEventListener("click", clearChat);
@@ -6099,21 +6307,8 @@ const Ambient = (function () {
 })();
 window.Ambient = Ambient;
 
-/* ---------- 启动 ---------- */
-initBackNav();
-bindEvents();
-initMoreMenu();
-initSettingsFold();
-buildStickerPanel();
-restoreDraft();
-renderAll();
-updateSendState();
-Ambient.init();
-celebrateAnniversaryOnce();
-setInterval(() => { updateStatus(); renderAnniStrip(); }, 60000);
-
-/* 顶栏 / 输入栏是悬浮层：仅在高度真的变化时更新内边距，避免打字触发无谓重排 */
-(function trackChrome() {
+/* ---------- 启动（先异步读取 IndexedDB 大仓库，再渲染与绑定交互，避免抢跑） ---------- */
+function trackChrome() {
   const app = $("#app");
   let lastH = -1, lastC = -1, raf = 0;
   const sync = () => {
@@ -6132,9 +6327,9 @@ setInterval(() => { updateStatus(); renderAnniStrip(); }, 60000);
     const ro = new ResizeObserver(syncSoon);
     ro.observe($("#headStack")); ro.observe($("#composer"));
   }
-})();
+}
 
-(function keepPinned() {
+function keepPinned() {
   const box = $("#chatBox");
   const jump = $("#jumpBtn"), cnt = $("#jumpCnt");
   let pinned = true, seen = state.msgs.length;
@@ -6148,6 +6343,24 @@ setInterval(() => { updateStatus(); renderAnniStrip(); }, 60000);
   box.addEventListener("scroll", () => { pinned = box.scrollHeight - box.scrollTop - box.clientHeight < 60; refreshJump(); }, { passive: true });
   if ("ResizeObserver" in window) new ResizeObserver(() => { if (pinned) scrollBottom(false); }).observe(box);
   new MutationObserver(() => { if (state.msgs.length < seen) seen = state.msgs.length; refreshJump(); }).observe(box, { childList: true });
+}
+
+(async function bootApp() {
+  try { await loadInitialState(); }
+  catch (e) { state = migrateState(readLSState()); storeReady = true; }
+  initBackNav();
+  bindEvents();
+  initMoreMenu();
+  initSettingsFold();
+  buildStickerPanel();
+  restoreDraft();
+  renderAll();
+  updateSendState();
+  trackChrome();
+  keepPinned();
+  Ambient.init();
+  celebrateAnniversaryOnce();
+  setInterval(() => { updateStatus(); renderAnniStrip(); }, 60000);
 })();
 
 /* ---------- PWA：仅在 http(s) 下注册，新版自动更新 ---------- */
