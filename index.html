@@ -219,7 +219,7 @@
     position: relative; max-width: 460px; height: 100%; margin: 0 auto;
     overflow: hidden; overflow: clip; isolation: isolate;
     background: var(--bg); transition: background-color .4s;
-    --head-h: 64px; --comp-h: 76px;
+    --head-h: 64px; --comp-h: 98px;
   }
   @media (min-width: 560px) and (min-height: 640px) {
     body {
@@ -432,6 +432,37 @@
   .img-btn { display: block; border-radius: 16px; overflow: hidden; line-height: 0; box-shadow: var(--shadow-md); border: 3px solid var(--card); }
   .img-msg { display: block; max-width: 210px; max-height: 300px; object-fit: cover; }
 
+  /* 聊天内文件卡片 */
+  .file-card {
+    display: flex; align-items: center; gap: 11px; max-width: 100%; min-width: 196px;
+    padding: 10px 13px 10px 11px; border-radius: 16px; text-align: left;
+    background: var(--card); color: var(--text); border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm), 0 1px 0 var(--hl) inset;
+    transition: transform .2s var(--ease), border-color .2s, background-color .2s;
+  }
+  .row.me .file-card {
+    background: color-mix(in srgb, var(--card) 92%, var(--accent-soft));
+    border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+    border-radius: 18px 6px 18px 18px;
+  }
+  .row.her .file-card { border-radius: 6px 18px 18px 18px; }
+  .file-card:active { transform: scale(.98); }
+  .file-card-ic {
+    position: relative; width: 40px; height: 42px; flex-shrink: 0; border-radius: 11px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .file-card-ic .ic { width: 18px; height: 18px; }
+  .file-card-ext { font-size: 9px; font-weight: 700; letter-spacing: .04em; line-height: 1; text-transform: uppercase; max-width: 34px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-card.is-pdf .file-card-ic { background: rgba(196, 62, 46, .12); color: var(--danger); border-color: rgba(196, 62, 46, .24); }
+  .file-card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .file-card-name {
+    font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--text);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all;
+  }
+  .file-card-meta { font-size: 11px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-card-open { width: 15px; height: 15px; color: var(--text3); flex-shrink: 0; }
+
   /* 表态徽标 */
   .react-badge {
     position: absolute; bottom: -9px; display: inline-flex; align-items: center; justify-content: center;
@@ -508,7 +539,7 @@
     pointer-events: auto;
     background: var(--surface);
     -webkit-backdrop-filter: saturate(1.6) blur(22px); backdrop-filter: saturate(1.6) blur(22px);
-    border: 1px solid var(--line); border-radius: 26px;
+    border: 1px solid var(--line); border-radius: 24px;
     box-shadow: var(--shadow-md), 0 1px 0 var(--hl) inset;
     overflow: hidden; transition: background-color .4s, border-color .4s, border-radius .3s;
   }
@@ -520,12 +551,32 @@
   .reply-bar-txt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 3px 9px; border-radius: 8px; background: var(--accent-soft); border-left: 2.5px solid var(--accent); }
   .reply-bar .icon-btn { width: 28px; height: 28px; border-radius: 9px; }
   .reply-bar .icon-btn .ic { width: 15px; height: 15px; }
-  .pending { padding: 12px 14px 2px; animation: slideDown .22s var(--ease); }
-  .pending-thumb { position: relative; width: 60px; height: 60px; }
-  .pending-thumb img { width: 60px; height: 60px; object-fit: cover; border-radius: 14px; border: 2px solid var(--card); box-shadow: var(--shadow-md); display: block; }
+  .pending {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 11px 14px 2px; animation: slideDown .22s var(--ease);
+  }
+  .pending[hidden], .pending-thumb[hidden], .pending-file[hidden] { display: none !important; }
+  .pending-thumb { position: relative; width: 56px; height: 56px; flex-shrink: 0; }
+  .pending-thumb img { width: 56px; height: 56px; object-fit: cover; border-radius: 13px; border: 2px solid var(--card); box-shadow: var(--shadow-md); display: block; }
   .pending-del { position: absolute; top: -14px; right: -14px; width: 38px; height: 38px; display: grid; place-items: center; }
   .pending-del span { width: 22px; height: 22px; border-radius: 50%; background: var(--text); color: var(--bg); display: grid; place-items: center; box-shadow: var(--shadow-sm); }
   .pending-del .ic { width: 13px; height: 13px; stroke-width: 2.4; }
+  .pending-file {
+    display: flex; align-items: center; gap: 9px; min-width: 0; max-width: 100%; flex: 1 1 180px;
+    padding: 7px 6px 7px 10px; border-radius: 14px; cursor: pointer;
+    background: var(--card); border: 1px solid var(--line-2); box-shadow: var(--shadow-sm);
+  }
+  .pending-file-ic {
+    width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+    display: grid; place-items: center; background: var(--accent-soft); color: var(--accent);
+  }
+  .pending-file.is-pdf .pending-file-ic { background: rgba(196, 62, 46, .12); color: var(--danger); }
+  .pending-file-ic .ic { width: 17px; height: 17px; }
+  .pending-file-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .pending-file-name { font-size: 12.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pending-file-meta { font-size: 11px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pending-file-del { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--text2); flex-shrink: 0; }
+  .pending-file-del .ic { width: 15px; height: 15px; }
 
   .stk-panel { height: 0; overflow: hidden; transition: height .34s var(--ease); }
   .stk-panel.open { height: 272px; }
@@ -558,9 +609,11 @@
   .stk-preview img { width: 168px; height: 168px; object-fit: contain; display: block; margin: 0 auto; filter: drop-shadow(0 6px 14px rgba(60, 36, 16, .18)); }
   .stk-preview span { display: block; margin-top: 6px; font-family: var(--serif); font-weight: 600; font-size: 14px; letter-spacing: .06em; }
 
-  .inputbar { display: flex; align-items: flex-end; gap: 2px; padding: 6px 6px 6px 6px; }
-  .inputbar .icon-btn { color: var(--text2); width: 38px; height: 38px; margin-bottom: 1px; border-radius: 50%; flex-shrink: 0; }
-  .inputbar .icon-btn[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); }
+  .inputbar { display: flex; flex-direction: column; gap: 0; padding: 0; }
+  .composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 6px 6px 8px; }
+  .composer-tools { display: flex; align-items: center; gap: 3px; }
+  .inputbar .icon-btn { color: var(--text2); width: 36px; height: 36px; margin-bottom: 0; border-radius: 50%; flex-shrink: 0; }
+  .inputbar .icon-btn[aria-expanded="true"], .inputbar .icon-btn.has-att { color: var(--accent); background: var(--accent-soft); }
   .inputbar .web-btn { position: relative; transition: color .25s, background-color .25s, box-shadow .25s; }
   .inputbar .web-btn[aria-pressed="true"] {
     color: var(--accent); background: var(--accent-soft);
@@ -568,7 +621,7 @@
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
   }
   .inputbar .web-btn[aria-pressed="true"]::after {
-    content: ""; position: absolute; top: 7px; right: 6px; width: 6px; height: 6px; border-radius: 50%;
+    content: ""; position: absolute; top: 6px; right: 5px; width: 6px; height: 6px; border-radius: 50%;
     background: var(--accent); box-shadow: 0 0 0 1.5px var(--surface-solid);
   }
 
@@ -602,18 +655,18 @@
   .src-item .ic { width: 13px; height: 13px; color: var(--text3); flex-shrink: 0; }
   .search-sub[hidden] { display: none !important; }
   .msg-input {
-    flex: 1; min-width: 0; height: 40px; min-height: 40px; margin: 0 2px; padding: 9px 4px 9px 6px;
+    width: 100%; min-width: 0; height: 38px; min-height: 38px; margin: 0; padding: 11px 15px 5px;
     border: 0; background: transparent;
     font-size: 16px; line-height: 22px; resize: none; overflow-y: hidden; display: block;
   }
   .msg-input::placeholder { color: var(--text3); }
-  .send-btn { position: relative; width: 44px; height: 44px; display: grid; place-items: center; flex-shrink: 0; margin-left: -2px; }
+  .send-btn { position: relative; width: 40px; height: 40px; display: grid; place-items: center; flex-shrink: 0; margin-left: 0; }
   .send-dot {
-    position: relative; width: 38px; height: 38px; border-radius: 50%; background: var(--accent-grad); color: var(--on-accent);
+    position: relative; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-grad); color: var(--on-accent);
     display: grid; place-items: center; box-shadow: 0 4px 14px rgba(204, 102, 37, .35), 0 1px 0 rgba(255, 255, 255, .35) inset;
     transition: transform .3s var(--spring), opacity .25s, box-shadow .25s, filter .25s;
   }
-  .send-dot .ic { width: 19px; height: 19px; stroke-width: 1.8; margin: 1px 2px 0 0; }
+  .send-dot .ic { width: 18px; height: 18px; stroke-width: 1.8; margin: 1px 2px 0 0; }
   .send-dot .ic .d { opacity: .28; }
   .send-btn.empty .send-dot { opacity: .42; transform: scale(.9); box-shadow: none; filter: saturate(.6); }
   .send-btn.stopping .send-dot { background: var(--danger-bg); box-shadow: 0 4px 14px rgba(160, 50, 30, .3); }
@@ -1210,9 +1263,28 @@
 
   /* 长按菜单：触屏上关掉系统文字选择与长按弹窗 */
   @media (hover: none) {
-    .bubble, .sticker-msg, .sticker-miss { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .bubble, .sticker-msg, .sticker-miss, .file-card { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   }
-  .row.lp .bubble, .row.lp .sticker-msg { transform: scale(.965); transition: transform .18s var(--ease); }
+  .row.lp .bubble, .row.lp .sticker-msg, .row.lp .file-card { transform: scale(.965); transition: transform .18s var(--ease); }
+
+  /* 文件预览弹窗 */
+  .dialog.file-dialog { width: min(460px, 92%); max-height: 82vh; display: flex; flex-direction: column; padding: 20px 18px 16px; }
+  .file-pv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .file-pv-title { flex: 1; min-width: 0; font-size: 16px; line-height: 1.4; word-break: break-all; }
+  .file-pv-meta { margin-top: 4px; font-size: 12px; color: var(--text3); }
+  .file-pv-body {
+    margin: 12px 0 14px; padding: 12px 13px; border-radius: 14px; flex: 1; min-height: 80px; max-height: 52vh;
+    overflow: auto; background: var(--card); border: 1px solid var(--line);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 12.5px; line-height: 1.6; color: var(--text); white-space: pre-wrap; word-break: break-word;
+    user-select: text; -webkit-user-select: text;
+  }
+  .file-pv-pdf-note {
+    margin: 12px 0 16px; padding: 14px; border-radius: 14px;
+    background: var(--card); border: 1px solid var(--line);
+    font-size: 13px; line-height: 1.65; color: var(--text2);
+  }
+  .file-pv-body[hidden], .file-pv-pdf-note[hidden] { display: none !important; }
 
   /* 触屏端减轻磨砂双通道模糊负担，避免打字时掉帧 */
   @media (hover: none) and (pointer: coarse) {
@@ -1351,10 +1423,20 @@
         <button class="icon-btn press" id="replyClear" type="button" aria-label="取消引用"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
       </div>
       <div class="pending" id="pendingWrap" hidden>
-        <div class="pending-thumb">
+        <div class="pending-thumb" id="pendingImgBox" hidden>
           <img id="pendingImg" alt="待发送的图片">
           <button class="pending-del" id="pendingDel" type="button" aria-label="移除这张图片">
             <span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></span>
+          </button>
+        </div>
+        <div class="pending-file" id="pendingFileBox" hidden>
+          <span class="pending-file-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M6 3.5h8l4 4v13H6z"/><path d="M6 3.5h8l4 4v13H6z"/><path class="a" d="M14 3.5V8h4"/><path d="M9 12h6M9 15.5h4.5"/></svg></span>
+          <div class="pending-file-info">
+            <span class="pending-file-name" id="pendingFileName"></span>
+            <span class="pending-file-meta" id="pendingFileMeta"></span>
+          </div>
+          <button class="pending-file-del press" id="pendingFileDel" type="button" aria-label="移除这个文件">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>
           </button>
         </div>
       </div>
@@ -1363,13 +1445,18 @@
         <div class="stk-grid" id="stickerGrid"></div>
       </div>
       <div class="inputbar">
-        <button class="icon-btn press" id="stkBtn" type="button" aria-label="表情" aria-expanded="false" aria-controls="stkPanel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M20 12.6V7.6A3.6 3.6 0 0 0 16.4 4H7.6A3.6 3.6 0 0 0 4 7.6v8.8A3.6 3.6 0 0 0 7.6 20h5z"/><path d="M12.6 20h-5A3.6 3.6 0 0 1 4 16.4V7.6A3.6 3.6 0 0 1 7.6 4h8.8A3.6 3.6 0 0 1 20 7.6v5"/><path d="M20 12.6 12.6 20"/><path class="a" d="M20 12.6h-3.3a4 4 0 0 0-4 4V20"/><path d="M9.2 9.4v.6M14.4 9.4v.6" style="stroke-width:2.3"/><path d="M8.9 13.3c.9.8 2 1.15 3.1 1"/></svg></button>
-        <button class="icon-btn press" id="imgBtn" type="button" aria-label="选择图片"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="d" x="3.5" y="4.5" width="17" height="15" rx="3.2"/><rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><circle class="af" cx="9" cy="9.6" r="1.65"/><path d="m4.4 17.3 4.4-4.2a1.5 1.5 0 0 1 2.1 0l1.9 1.9M11.6 15.3l2.9-2.9a1.5 1.5 0 0 1 2.1 0l3.4 3.4"/></svg></button>
-        <button class="icon-btn press web-btn" id="webBtn" type="button" aria-label="联网搜索" aria-pressed="false" title="联网搜索"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="d" cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="8.4"/><ellipse cx="12" cy="12" rx="3.9" ry="8.4"/><path d="M3.9 9.5h16.2M3.9 14.5h16.2"/><path class="a" d="M7.2 6.6a6.4 6.4 0 0 1 4.8-2"/></svg></button>
         <textarea id="msgInput" class="msg-input" rows="1" placeholder="发条消息…" aria-label="输入消息" enterkeyhint="enter"></textarea>
-        <button class="send-btn press empty" id="sendBtn" type="button" aria-label="发送">
-          <span class="send-dot" id="sendDot"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M20.5 3.5 14.3 20.1a.6.6 0 0 1-1.1 0l-2.6-6.7-6.7-2.6a.6.6 0 0 1 0-1.1z"/><path d="M20.5 3.5 14.3 20.1a.6.6 0 0 1-1.1 0l-2.6-6.7-6.7-2.6a.6.6 0 0 1 0-1.1z"/><path d="M20.5 3.5 10.6 13.4"/></svg></span>
-        </button>
+        <div class="composer-bar">
+          <div class="composer-tools">
+            <button class="icon-btn press" id="stkBtn" type="button" aria-label="表情" aria-expanded="false" aria-controls="stkPanel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M20 12.6V7.6A3.6 3.6 0 0 0 16.4 4H7.6A3.6 3.6 0 0 0 4 7.6v8.8A3.6 3.6 0 0 0 7.6 20h5z"/><path d="M12.6 20h-5A3.6 3.6 0 0 1 4 16.4V7.6A3.6 3.6 0 0 1 7.6 4h8.8A3.6 3.6 0 0 1 20 7.6v5"/><path d="M20 12.6 12.6 20"/><path class="a" d="M20 12.6h-3.3a4 4 0 0 0-4 4V20"/><path d="M9.2 9.4v.6M14.4 9.4v.6" style="stroke-width:2.3"/><path d="M8.9 13.3c.9.8 2 1.15 3.1 1"/></svg></button>
+            <button class="icon-btn press" id="imgBtn" type="button" aria-label="选择图片" title="选择图片"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="d" x="3.5" y="4.5" width="17" height="15" rx="3.2"/><rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><circle class="af" cx="9" cy="9.6" r="1.65"/><path d="m4.4 17.3 4.4-4.2a1.5 1.5 0 0 1 2.1 0l1.9 1.9M11.6 15.3l2.9-2.9a1.5 1.5 0 0 1 2.1 0l3.4 3.4"/></svg></button>
+            <button class="icon-btn press" id="fileBtn" type="button" aria-label="上传文件" title="上传文件（文档/代码/PDF）"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M6.5 3.5h7.3l4.2 4.2v12.8h-11.5z"/><path d="M13.8 3.5H7.6A1.6 1.6 0 0 0 6 5.1v13.8a1.6 1.6 0 0 0 1.6 1.6h8.8a1.6 1.6 0 0 0 1.6-1.6V7.7z"/><path class="a" d="M13.8 3.5v4.2H18"/><path d="M9.2 12.2h5.6M9.2 15.6h3.8"/></svg></button>
+            <button class="icon-btn press web-btn" id="webBtn" type="button" aria-label="联网搜索" aria-pressed="false" title="联网搜索"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="d" cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="8.4"/><ellipse cx="12" cy="12" rx="3.9" ry="8.4"/><path d="M3.9 9.5h16.2M3.9 14.5h16.2"/><path class="a" d="M7.2 6.6a6.4 6.4 0 0 1 4.8-2"/></svg></button>
+          </div>
+          <button class="send-btn press empty" id="sendBtn" type="button" aria-label="发送">
+            <span class="send-dot" id="sendDot"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M20.5 3.5 14.3 20.1a.6.6 0 0 1-1.1 0l-2.6-6.7-6.7-2.6a.6.6 0 0 1 0-1.1z"/><path d="M20.5 3.5 14.3 20.1a.6.6 0 0 1-1.1 0l-2.6-6.7-6.7-2.6a.6.6 0 0 1 0-1.1z"/><path d="M20.5 3.5 10.6 13.4"/></svg></span>
+          </button>
+        </div>
       </div>
     </div>
   </footer>
@@ -1378,6 +1465,7 @@
 
   <input type="file" id="topAvatarFile" accept="image/*" hidden>
   <input type="file" id="imgPick" accept="image/*" hidden>
+  <input type="file" id="filePick" hidden>
   <input type="file" id="herAvFile" accept="image/*" hidden>
   <input type="file" id="myAvFile" accept="image/*" hidden>
   <input type="file" id="importFile" accept="application/json,.json" hidden>
@@ -1725,6 +1813,26 @@
     </div>
   </div>
 
+  <!-- 文件预览弹窗 -->
+  <div class="layer confirm-layer" id="filePreviewLayer" aria-hidden="true" inert>
+    <div class="mask" data-close="filePreviewLayer"></div>
+    <div class="dialog file-dialog" role="dialog" aria-modal="true" aria-labelledby="filePvTitle">
+      <div class="file-pv-head">
+        <div>
+          <h3 id="filePvTitle" class="serif file-pv-title">文件预览</h3>
+          <div class="file-pv-meta" id="filePvMeta"></div>
+        </div>
+        <button class="icon-btn press" type="button" data-close="filePreviewLayer" aria-label="关闭"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button>
+      </div>
+      <pre class="file-pv-body" id="filePvBody" hidden></pre>
+      <div class="file-pv-pdf-note" id="filePvPdfNote" hidden>这份 PDF 会以原生文档格式直接发给模型阅读。你可以点击下方按钮在本机打开或保存原文件。</div>
+      <div class="btn-pair">
+        <button class="btn ghost press" type="button" data-close="filePreviewLayer">关闭</button>
+        <button class="btn primary press" id="filePvActBtn" type="button">复制内容</button>
+      </div>
+    </div>
+  </div>
+
   <!-- AI 记忆提炼确认弹窗 -->
   <div class="layer confirm-layer" id="extractLayer" aria-hidden="true" inert>
     <div class="mask" data-close="extractLayer"></div>
@@ -1840,6 +1948,7 @@ const ICON_PATHS = (function () {
     quote: '<path class="af" d="M5 17.5c2.4-.6 3.8-2.4 3.8-5.2V7H4.5v5h2.3c0 1.7-.7 2.8-2.2 3.3zM13 17.5c2.4-.6 3.8-2.4 3.8-5.2V7h-4.3v5h2.3c0 1.7-.7 2.8-2.2 3.3z"/>',
     infinity: '<path d="M7.5 15.5c-2 0-3.5-1.6-3.5-3.5s1.5-3.5 3.5-3.5c3.5 0 5.5 7 9 7 2 0 3.5-1.6 3.5-3.5s-1.5-3.5-3.5-3.5c-3.5 0-5.5 7-9 7z"/>',
     globe: '<circle class="d" cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="8.4"/><ellipse cx="12" cy="12" rx="3.9" ry="8.4"/><path d="M3.9 9.5h16.2M3.9 14.5h16.2"/><path class="a" d="M7.2 6.6a6.4 6.4 0 0 1 4.8-2"/>',
+    fileDoc: '<path class="d" d="M6.5 3.5h7.3l4.2 4.2v12.8h-11.5z"/><path d="M13.8 3.5H7.6A1.6 1.6 0 0 0 6 5.1v13.8a1.6 1.6 0 0 0 1.6 1.6h8.8a1.6 1.6 0 0 0 1.6-1.6V7.7z"/><path class="a" d="M13.8 3.5v4.2H18"/><path d="M9.2 12.2h5.6M9.2 15.6h3.8"/>',
     external: '<path d="M14.5 4.5h5v5"/><path class="a" d="M19.5 4.5 11.5 12.5"/><path d="M18 13.5v4a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>'
   };
 })();
@@ -2446,21 +2555,29 @@ function save() {
       return true;
     }
     try {
-      let lastImg = -1;
-      for (let i = state.msgs.length - 1; i >= 0; i--) { if (state.msgs[i].img) { lastImg = i; break; } }
+      let lastImg = -1, lastPdf = -1;
+      for (let i = state.msgs.length - 1; i >= 0; i--) {
+        if (lastImg < 0 && state.msgs[i].img) lastImg = i;
+        if (lastPdf < 0 && state.msgs[i].file && state.msgs[i].file.data) lastPdf = i;
+      }
       const slimMsgs = state.msgs.map((m, i) => {
+        let copy = null;
         if (m.img && i !== lastImg) {
-          const copy = Object.assign({}, m);
+          copy = Object.assign({}, m);
           copy.text = copy.text || "（此前发过一张图片）";
           delete copy.img;
-          return copy;
         }
-        return m;
+        if (m.file && m.file.data && i !== lastPdf) {
+          copy = copy || Object.assign({}, m);
+          copy.file = Object.assign({}, m.file);
+          delete copy.file.data;
+        }
+        return copy || m;
       });
       const slim = Object.assign({}, state, { msgs: slimMsgs });
       localStorage.setItem(LS_KEY, JSON.stringify(slim));
       state.msgs = slimMsgs;
-      showToast("本地缓存快满，已清掉旧图");
+      showToast("本地缓存快满，已清掉旧附件原图");
       return true;
     } catch (e2) {
       showToast("本地缓存已满，这次没能保存");
@@ -2485,6 +2602,7 @@ async function updateStorageUI() {
   try { dataBytes = new Blob([JSON.stringify(state)]).size; } catch (e) { dataBytes = JSON.stringify(state).length * 2; }
   const msgCnt = Array.isArray(state.msgs) ? state.msgs.length : 0;
   const imgCnt = Array.isArray(state.msgs) ? state.msgs.filter(m => m && m.img).length : 0;
+  const fileCnt = Array.isArray(state.msgs) ? state.msgs.filter(m => m && m.file).length : 0;
   let quota = 0, usage = 0, persisted = null;
   try {
     if (navigator.storage && navigator.storage.estimate) {
@@ -2513,7 +2631,7 @@ async function updateStorageUI() {
   const usedForBar = Math.max(dataBytes, idbAvailable ? usage : dataBytes);
   const pct = Math.max(1.5, Math.min(100, (usedForBar / Math.max(1, denom)) * 100));
   fill.style.width = pct.toFixed(1) + "%";
-  const detail = "小屋数据 " + fmtBytes(dataBytes) + "（" + msgCnt + " 条消息" + (imgCnt ? (" · " + imgCnt + " 张图") : "") + "）";
+  const detail = "小屋数据 " + fmtBytes(dataBytes) + "（" + msgCnt + " 条消息" + (imgCnt ? (" · " + imgCnt + " 张图") : "") + (fileCnt ? (" · " + fileCnt + " 个文件") : "") + "）";
   const cap = idbAvailable
     ? (quota ? (" · 浏览器可用额度约 " + fmtBytes(quota)) : " · 支持数百 MB 以上")
     : " · 上限约 5 MB";
@@ -2696,6 +2814,7 @@ function insertIntoChat(el) {
 
 function segmentsOf(m) {
   const segs = [];
+  if (m.file && m.file.name) segs.push({ k: "file", v: m.file });
   const text = m.text || "";
   const re = /\[表情:([^\]]+)\]/g;
   let last = 0, x;
@@ -2721,6 +2840,30 @@ function highlightHtml(text, q) {
 }
 
 function renderSegment(seg, msgId, streaming) {
+  if (seg.k === "file") {
+    const f = seg.v;
+    const isPdf = f.kind === "pdf";
+    const ext = (f.ext || fileExtOf(f.name) || (isPdf ? "pdf" : "txt")).slice(0, 5).toUpperCase();
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "file-card press" + (isPdf ? " is-pdf" : "");
+    btn.dataset.msgid = msgId || "";
+    btn.setAttribute("aria-label", "查看文件：" + (f.name || "文件"));
+    const metaParts = [fmtBytes(f.size || 0)];
+    if (isPdf) metaParts.push("PDF 文档");
+    else if (f.chars || (f.text && f.text.length)) metaParts.push((f.chars || f.text.length) + " 字" + (f.truncated ? "（已截取）" : ""));
+    else metaParts.push("文本文件");
+    btn.innerHTML =
+      '<span class="file-card-ic">' + ic("fileDoc") + '<span class="file-card-ext">' + escapeHtml(ext) + '</span></span>'
+      + '<span class="file-card-info"><span class="file-card-name">' + escapeHtml(f.name || "未命名文件") + '</span>'
+      + '<span class="file-card-meta">' + escapeHtml(metaParts.join(" · ")) + '</span></span>'
+      + ic("chevR", "file-card-open");
+    btn.addEventListener("click", e => {
+      if (Date.now() < lpSuppressUntil || swipeJustEnded) { e.preventDefault(); return; }
+      openFilePreview(f);
+    });
+    return btn;
+  }
   if (seg.k === "text") {
     const b = document.createElement("div");
     b.className = "bubble" + (streaming ? " streaming" : "");
@@ -2927,7 +3070,7 @@ function appendMessage(m, animate, streaming) {
       qc.textContent = (m.quote.role === "user" ? "我：" : (herName() + "：")) + m.quote.text;
       stack.appendChild(qc);
     }
-    const piece = { role: m.role, text: text, sticker: i === 0 ? m.sticker : null, img: i === parts.length - 1 ? m.img : null };
+    const piece = { role: m.role, text: text, sticker: i === 0 ? m.sticker : null, file: i === 0 ? m.file : null, img: i === parts.length - 1 ? m.img : null };
     segmentsOf(piece).forEach(seg => stack.appendChild(renderSegment(seg, m.id, streaming)));
     if (i === parts.length - 1 && !streaming && Array.isArray(m.sources) && m.sources.length) {
       const fold = makeSourcesFold(m.sources);
@@ -3045,7 +3188,8 @@ function runSearch() {
   const q = searchQuery.toLowerCase();
   document.querySelectorAll("#chatBox .row").forEach(row => {
     const b = row.querySelector(".bubble");
-    if (b && b.textContent.toLowerCase().indexOf(q) >= 0) searchHits.push(row);
+    const fn = row.querySelector(".file-card-name");
+    if ((b && b.textContent.toLowerCase().indexOf(q) >= 0) || (fn && fn.textContent.toLowerCase().indexOf(q) >= 0)) searchHits.push(row);
   });
   if (searchHits.length) {
     searchIdx = searchHits.length - 1;
@@ -3064,13 +3208,24 @@ function stepSearch(dir) {
 
 /* ---------- 消息气泡菜单（引用 / 复制 / 存记忆 / 编辑 / 重生成 / 删除） ---------- */
 let activeMsgId = null;
+function msgBriefLabel(m) {
+  if (!m) return "";
+  const fTag = (m.file && m.file.name) ? ("［文件:" + m.file.name + "］") : "";
+  const txt = (m.text || "").replace(/\s*\|\|\|\s*/g, " ").trim();
+  if (txt && fTag) return fTag + " " + txt;
+  if (txt) return txt;
+  if (fTag) return fTag;
+  if (m.sticker) return "[表情:" + m.sticker + "]";
+  if (m.img) return "［图片］";
+  return "［媒体消息］";
+}
 function openMsgAction(msgId) {
   if (sending) return;
   const idx = state.msgs.findIndex(m => m.id === msgId);
   if (idx < 0) return;
   activeMsgId = msgId;
   const m = state.msgs[idx];
-  $("#actPreview").textContent = (m.role === "user" ? "我：" : (herName() + "：")) + (m.text ? m.text.replace(/\s*\|\|\|\s*/g, " ") : (m.sticker ? "[表情:" + m.sticker + "]" : "[图片]"));
+  $("#actPreview").textContent = (m.role === "user" ? "我：" : (herName() + "：")) + msgBriefLabel(m);
   const items = [
     { act: "quote", label: "引用回复", icon: ICON.reply },
     { act: "copy", label: "复制文字", icon: ICON.copy },
@@ -3135,16 +3290,16 @@ async function onMsgActionClick(act) {
   if (idx < 0) return;
   const m = state.msgs[idx];
   if (act === "quote") {
-    setReplyQuote({ id: m.id, role: m.role, text: (m.text || (m.sticker ? "[表情:" + m.sticker + "]" : "［图片］")).slice(0, 120) });
+    setReplyQuote({ id: m.id, role: m.role, text: msgBriefLabel(m).slice(0, 120) });
   } else if (act === "copy") {
-    const txt = m.text || "";
+    const txt = m.text || (m.file && m.file.text) || "";
     try { await navigator.clipboard.writeText(txt); showToast("已复制"); }
     catch (e) { showToast("复制失败，请手动选中"); }
   } else if (act === "tomem") {
     openDrawer("memories");
     setTimeout(() => openSheet({
       title: (m.role === "user" ? "我的话" : herName() + "说的话"),
-      content: m.text || "",
+      content: m.text || msgBriefLabel(m),
       cat: "重要往事"
     }), 120);
   } else if (act === "edit") {
@@ -3169,7 +3324,7 @@ async function onMsgActionClick(act) {
     save(); renderChat();
     triggerReply();
   } else if (act === "del") {
-    const ok = await askConfirm({ title: "删除这条消息？", msg: (m.text || "［媒体消息］").slice(0, 80), ok: "删除", danger: true });
+    const ok = await askConfirm({ title: "删除这条消息？", msg: msgBriefLabel(m).slice(0, 80), ok: "删除", danger: true });
     if (ok) {
       const anchor = compactAnchorIndex();
       if (anchor >= 0 && idx <= anchor) {
@@ -3311,23 +3466,82 @@ function askConfirm(opt) {
 function settleConfirm(v) { const r = confirmResolve; confirmResolve = null; closeLayer("confirm"); if (r) r(v); }
 function openLightbox(src) { $("#lbImg").src = src; openLayer("lightbox"); }
 
-/* ---------- 输入栏与表情 ---------- */
+let previewingFile = null;
+function dataUrlToBlob(dataUrl, fallbackMime) {
+  const parts = String(dataUrl || "").split(",");
+  const meta = parts[0] || "";
+  const b64 = parts.slice(1).join("");
+  const mime = (meta.match(/data:(.*?);/) || [])[1] || fallbackMime || "application/octet-stream";
+  const bin = atob(b64);
+  const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], { type: mime });
+}
+function openOrDownloadPdf(f) {
+  if (!f || !f.data) { showToast("找不到原文件数据"); return; }
+  try {
+    const blob = dataUrlToBlob(f.data, "application/pdf");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = f.name || "document.pdf";
+    a.target = "_blank";
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+    showToast("已开始打开 / 保存 PDF");
+  } catch (e) {
+    showToast("PDF 打开失败");
+  }
+}
+function openFilePreview(f) {
+  if (!f) return;
+  previewingFile = f;
+  const isPdf = f.kind === "pdf";
+  $("#filePvTitle").textContent = f.name || "文件预览";
+  const meta = [fmtBytes(f.size || 0)];
+  if (isPdf) meta.push("PDF 文档");
+  else {
+    const cnt = f.chars || (f.text ? f.text.length : 0);
+    meta.push(cnt + " 字" + (f.truncated ? ("（原文 " + (f.origChars || cnt) + " 字，已截取前 " + cnt + " 字）") : ""));
+  }
+  $("#filePvMeta").textContent = meta.join(" · ");
+  const bodyEl = $("#filePvBody"), pdfNote = $("#filePvPdfNote"), actBtn = $("#filePvActBtn");
+  if (isPdf) {
+    bodyEl.hidden = true; bodyEl.textContent = "";
+    pdfNote.hidden = false;
+    actBtn.textContent = "打开 / 保存 PDF";
+  } else {
+    pdfNote.hidden = true;
+    bodyEl.textContent = f.text || "（文件内容为空）";
+    bodyEl.hidden = false;
+    bodyEl.scrollTop = 0;
+    actBtn.textContent = "复制全文";
+  }
+  openLayer("filePreviewLayer");
+}
+
+/* ---------- 输入栏、附件与表情 ---------- */
 let pendingImg = null;
-let taH = 40, taPrevLen = 0, taRaf = 0, imeComposing = false;
+let pendingFile = null;
+const TA_MIN_H = 38;
+const TA_MAX_H = 22 * 6 + 16;
+let taH = TA_MIN_H, taPrevLen = 0, taRaf = 0, imeComposing = false;
 function autoGrow(forceShrink) {
   const ta = $("#msgInput");
   if (!ta) return;
   const v = ta.value;
-  const max = 22 * 5 + 18;
   if (!v) {
-    if (taH !== 40) { ta.style.height = "40px"; taH = 40; }
+    if (taH !== TA_MIN_H) { ta.style.height = TA_MIN_H + "px"; taH = TA_MIN_H; }
     if (ta.style.overflowY !== "hidden") ta.style.overflowY = "hidden";
     taPrevLen = 0;
     return;
   }
   let sh;
-  if (taH > 40 && (forceShrink === true || v.length < taPrevLen)) {
-    ta.style.height = "40px";
+  if (taH > TA_MIN_H && (forceShrink === true || v.length < taPrevLen)) {
+    ta.style.height = TA_MIN_H + "px";
     sh = ta.scrollHeight;
   } else {
     sh = ta.scrollHeight;
@@ -3335,9 +3549,9 @@ function autoGrow(forceShrink) {
     if (sh <= taH + 4) { taPrevLen = v.length; return; }
   }
   taPrevLen = v.length;
-  const h = Math.max(40, Math.min(sh, max));
+  const h = Math.max(TA_MIN_H, Math.min(sh, TA_MAX_H));
   if (h !== taH) { ta.style.height = h + "px"; taH = h; }
-  const ov = sh > max + 2 ? "auto" : "hidden";
+  const ov = sh > TA_MAX_H + 2 ? "auto" : "hidden";
   if (ta.style.overflowY !== ov) ta.style.overflowY = ov;
 }
 function autoGrowSoon() {
@@ -3348,7 +3562,7 @@ let sendStateKey = "";
 function updateSendState() {
   const b = $("#sendBtn");
   const dot = $("#sendDot");
-  const has = !!($("#msgInput").value.trim() || pendingImg);
+  const has = !!($("#msgInput").value.trim() || pendingImg || pendingFile);
   const key = sending ? "stop" : (has ? "send:1" : "send:0");
   if (key === sendStateKey) return;
   const prevMode = sendStateKey.split(":")[0];
@@ -3367,10 +3581,295 @@ function updateSendState() {
 }
 function renderPending() {
   const wrap = $("#pendingWrap");
-  if (!pendingImg) { wrap.hidden = true; $("#pendingImg").removeAttribute("src"); return; }
-  $("#pendingImg").src = pendingImg; wrap.hidden = false;
+  const imgBox = $("#pendingImgBox");
+  const fileBox = $("#pendingFileBox");
+  const hasImg = !!pendingImg;
+  const hasFile = !!(pendingFile && pendingFile.name);
+  if (hasImg) {
+    $("#pendingImg").src = pendingImg;
+    imgBox.hidden = false;
+  } else {
+    $("#pendingImg").removeAttribute("src");
+    imgBox.hidden = true;
+  }
+  if (hasFile) {
+    const f = pendingFile;
+    const isPdf = f.kind === "pdf";
+    fileBox.classList.toggle("is-pdf", isPdf);
+    $("#pendingFileName").textContent = f.name;
+    const meta = [fmtBytes(f.size || 0)];
+    if (isPdf) meta.push("PDF 文档");
+    else meta.push((f.chars || (f.text ? f.text.length : 0)) + " 字" + (f.truncated ? " · 已截取前 4 万字" : ""));
+    $("#pendingFileMeta").textContent = meta.join(" · ");
+    fileBox.hidden = false;
+  } else {
+    $("#pendingFileName").textContent = "";
+    $("#pendingFileMeta").textContent = "";
+    fileBox.hidden = true;
+  }
+  $("#imgBtn").classList.toggle("has-att", hasImg);
+  $("#fileBtn").classList.toggle("has-att", hasFile);
+  wrap.hidden = !(hasImg || hasFile);
 }
 function clearPendingImg() { pendingImg = null; renderPending(); updateSendState(); }
+function clearPendingFile() { pendingFile = null; renderPending(); updateSendState(); }
+
+/* ---------- 本地文件解析（文本 / 代码 / Word .docx / PDF） ---------- */
+const FILE_TEXT_MAX_BYTES = 2 * 1024 * 1024;
+const FILE_BIN_MAX_BYTES = 5 * 1024 * 1024;
+const FILE_TEXT_MAX_CHARS = 40000;
+const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"]);
+const LEGACY_OFFICE_EXTS = new Set(["doc", "xls", "xlsx", "ppt", "pptx"]);
+const BINARY_EXTS = new Set([
+  "zip", "rar", "7z", "tar", "gz", "bz2", "xz",
+  "mp3", "wav", "m4a", "ogg", "flac", "aac",
+  "mp4", "mov", "avi", "mkv", "webm", "wmv",
+  "exe", "dll", "so", "dylib", "apk", "ipa", "dmg", "iso", "msi", "deb", "bin", "wasm",
+  "ttf", "otf", "woff", "woff2", "db", "sqlite", "sqlite3", "psd", "ai", "sketch"
+]);
+
+function fileExtOf(name) {
+  const base = String(name || "").split(/[\\/]/).pop() || "";
+  const idx = base.lastIndexOf(".");
+  if (idx <= 0 || idx === base.length - 1) return "";
+  return base.slice(idx + 1).toLowerCase();
+}
+function decodeTextBytes(buf) {
+  const u8 = new Uint8Array(buf);
+  if (u8.length >= 2 && u8[0] === 0xFF && u8[1] === 0xFE) {
+    return new TextDecoder("utf-16le").decode(u8.subarray(2));
+  }
+  if (u8.length >= 2 && u8[0] === 0xFE && u8[1] === 0xFF) {
+    return new TextDecoder("utf-16be").decode(u8.subarray(2));
+  }
+  const probeLen = Math.min(u8.length, 8192);
+  for (let i = 0; i < probeLen; i++) {
+    if (u8[i] === 0x00) return null;
+  }
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(u8);
+  } catch (e) {
+    try { return new TextDecoder("gb18030").decode(u8); }
+    catch (e2) { return new TextDecoder("utf-8").decode(u8); }
+  }
+}
+async function inflateRawBytes(u8) {
+  if (typeof DecompressionStream === "undefined") {
+    throw new Error("当前浏览器暂不支持直接解析 .docx（可另存为 PDF 或 TXT）");
+  }
+  const ds = new DecompressionStream("deflate-raw");
+  const stream = new Blob([u8]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function readWordParagraph(pEl) {
+  let out = "";
+  const walk = node => {
+    if (!node) return;
+    const ln = node.localName;
+    if (ln === "delText") return;
+    if (ln === "t") { out += node.textContent || ""; return; }
+    if (ln === "tab") { out += "\t"; return; }
+    if (ln === "br" || ln === "cr") { out += "\n"; return; }
+    for (let c = node.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 1) walk(c);
+    }
+  };
+  walk(pEl);
+  return out;
+}
+async function extractDocxText(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const dv = new DataView(arrayBuffer);
+  const minEocd = Math.max(0, bytes.length - 65557);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= minEocd; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("这不是有效的 .docx 文件");
+  const totalEntries = dv.getUint16(eocd + 10, true);
+  const cdOffset = dv.getUint32(eocd + 16, true);
+  const utf8 = new TextDecoder("utf-8");
+  let p = cdOffset;
+  let targetEntry = null;
+  for (let i = 0; i < totalEntries && p + 46 <= bytes.length; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true);
+    const compSize = dv.getUint32(p + 20, true);
+    const nameLen = dv.getUint16(p + 28, true);
+    const extraLen = dv.getUint16(p + 30, true);
+    const commentLen = dv.getUint16(p + 32, true);
+    const localOff = dv.getUint32(p + 42, true);
+    const name = utf8.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+    if (name.toLowerCase() === "word/document.xml") {
+      targetEntry = { method: method, compSize: compSize, localOff: localOff };
+      break;
+    }
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  if (!targetEntry) throw new Error("未找到 Word 正文内容");
+  const lo = targetEntry.localOff;
+  if (lo + 30 > bytes.length || dv.getUint32(lo, true) !== 0x04034b50) {
+    throw new Error("Word 压缩结构异常");
+  }
+  const lNameLen = dv.getUint16(lo + 26, true);
+  const lExtraLen = dv.getUint16(lo + 28, true);
+  const dataStart = lo + 30 + lNameLen + lExtraLen;
+  const compBytes = bytes.subarray(dataStart, dataStart + targetEntry.compSize);
+  let xmlBytes;
+  if (targetEntry.method === 0) xmlBytes = compBytes;
+  else if (targetEntry.method === 8) xmlBytes = await inflateRawBytes(compBytes);
+  else throw new Error("不支持的 Word 压缩方式");
+
+  const xmlStr = utf8.decode(xmlBytes);
+  const doc = new DOMParser().parseFromString(xmlStr, "application/xml");
+  if (doc.getElementsByTagName("parsererror").length) throw new Error("Word 正文 XML 解析失败");
+  const lines = [];
+  const collectBlock = parent => {
+    for (let c = parent.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType !== 1) continue;
+      const ln = c.localName;
+      if (ln === "p") {
+        lines.push(readWordParagraph(c));
+      } else if (ln === "tbl") {
+        for (let r = c.firstChild; r; r = r.nextSibling) {
+          if (r.nodeType !== 1 || r.localName !== "tr") continue;
+          const cells = [];
+          for (let tc = r.firstChild; tc; tc = tc.nextSibling) {
+            if (tc.nodeType !== 1 || tc.localName !== "tc") continue;
+            const ps = [];
+            for (let tp = tc.firstChild; tp; tp = tp.nextSibling) {
+              if (tp.nodeType === 1 && tp.localName === "p") ps.push(readWordParagraph(tp).trim());
+            }
+            cells.push(ps.filter(Boolean).join(" "));
+          }
+          if (cells.some(Boolean)) lines.push(cells.join(" | "));
+        }
+      } else if (ln === "sdt") {
+        for (let sc = c.firstChild; sc; sc = sc.nextSibling) {
+          if (sc.nodeType === 1 && sc.localName === "sdtContent") collectBlock(sc);
+        }
+      }
+    }
+  };
+  let body = null;
+  const all = doc.getElementsByTagName("*");
+  for (let i = 0; i < all.length; i++) {
+    if (all[i].localName === "body") { body = all[i]; break; }
+  }
+  if (body) collectBlock(body);
+  else {
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].localName === "p") lines.push(readWordParagraph(all[i]));
+    }
+  }
+  return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(new Error("文件读取失败"));
+    r.onload = () => resolve(String(r.result || ""));
+    r.readAsDataURL(file);
+  });
+}
+async function readSelectedFile(file) {
+  if (!file) return;
+  const name = file.name || "未命名文件";
+  const ext = fileExtOf(name);
+  const mime = String(file.type || "").toLowerCase();
+
+  // 如果选了图片，自动走图片压缩通道
+  if (mime.startsWith("image/") || IMAGE_EXTS.has(ext)) {
+    compressImg(file, 512, url => {
+      pendingImg = url; renderPending(); updateSendState();
+      showToast("已作为图片加入待发送");
+    });
+    return;
+  }
+  if (!file.size) { showToast("这个文件是空的，没有内容"); return; }
+  if (LEGACY_OFFICE_EXTS.has(ext)) {
+    showToast("暂不支持 ." + ext + "，可另存为 .docx、.pdf 或 .csv/.txt 后发送");
+    return;
+  }
+  if (BINARY_EXTS.has(ext)) {
+    showToast("暂不支持这种二进制文件（支持 txt/md/代码/csv/json、docx 和 pdf）");
+    return;
+  }
+
+  // PDF 原生文档
+  if (ext === "pdf" || mime === "application/pdf") {
+    if (file.size > FILE_BIN_MAX_BYTES) {
+      showToast("PDF 文件不能超过 5 MB（当前 " + fmtBytes(file.size) + "）");
+      return;
+    }
+    try {
+      let dataUrl = await readFileAsDataUrl(file);
+      if (!dataUrl.startsWith("data:application/pdf;")) {
+        const comma = dataUrl.indexOf(",");
+        if (comma >= 0) dataUrl = "data:application/pdf;base64," + dataUrl.slice(comma + 1);
+      }
+      pendingFile = { name: name, size: file.size, ext: "pdf", kind: "pdf", mime: "application/pdf", data: dataUrl };
+      renderPending(); updateSendState();
+      showToast("已加载 PDF：" + name);
+    } catch (e) {
+      showToast("PDF 读取失败：" + ((e && e.message) || "请重试"));
+    }
+    return;
+  }
+
+  // Word .docx 本地纯 JS 解析
+  if (ext === "docx" || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    if (file.size > FILE_BIN_MAX_BYTES) {
+      showToast("Word 文件不能超过 5 MB（当前 " + fmtBytes(file.size) + "）");
+      return;
+    }
+    try {
+      const buf = await file.arrayBuffer();
+      const raw = await extractDocxText(buf);
+      if (!raw) {
+        showToast("这份 Word 文档里没有可提取的文字（扫描件可另存为 PDF 发送）");
+        return;
+      }
+      const truncated = raw.length > FILE_TEXT_MAX_CHARS;
+      const text = truncated ? raw.slice(0, FILE_TEXT_MAX_CHARS) : raw;
+      pendingFile = {
+        name: name, size: file.size, ext: "docx", kind: "text",
+        text: text, chars: text.length, origChars: raw.length, truncated: truncated
+      };
+      renderPending(); updateSendState();
+      showToast(truncated ? ("已读取 Word（较长，已截取前 4 万字）") : ("已读取 Word：" + name));
+    } catch (e) {
+      showToast("Word 解析失败：" + ((e && e.message) || "格式异常"));
+    }
+    return;
+  }
+
+  // 文本 / 代码 / 配置 / CSV / Markdown 等
+  if (file.size > FILE_TEXT_MAX_BYTES) {
+    showToast("文本 / 代码文件不能超过 2 MB（当前 " + fmtBytes(file.size) + "）");
+    return;
+  }
+  try {
+    const buf = await file.arrayBuffer();
+    const decoded = decodeTextBytes(buf);
+    if (decoded === null) {
+      showToast("这个文件看起来不是纯文本（支持 txt/md/代码/csv/json、docx 和 pdf）");
+      return;
+    }
+    const raw = decoded.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
+    if (!raw) { showToast("这个文件里没有文字内容"); return; }
+    const truncated = raw.length > FILE_TEXT_MAX_CHARS;
+    const text = truncated ? raw.slice(0, FILE_TEXT_MAX_CHARS) : raw;
+    pendingFile = {
+      name: name, size: file.size, ext: ext || "txt", kind: "text",
+      text: text, chars: text.length, origChars: raw.length, truncated: truncated
+    };
+    renderPending(); updateSendState();
+    showToast(truncated ? ("已加载文件（较长，已截取前 4 万字）") : ("已加载文件：" + name));
+  } catch (e) {
+    showToast("文件读取失败：" + ((e && e.message) || "请重试"));
+  }
+}
 
 function toggleStickerPanel(force, fromPop) {
   const p = $("#stkPanel");
@@ -3464,14 +3963,17 @@ function sendCurrent() {
   if (sending) { if (activeAbort) activeAbort.abort(); return; }
   const ta = $("#msgInput");
   const txt = ta.value.trim();
-  if (!txt && !pendingImg) return;
+  if (!txt && !pendingImg && !pendingFile) return;
   const img = pendingImg;
+  const file = pendingFile;
   const qt = replyQuote;
   const sb = $("#sendBtn");
   sb.classList.remove("fly"); void sb.offsetWidth; sb.classList.add("fly");
   setTimeout(() => sb.classList.remove("fly"), 520);
-  ta.value = ""; autoGrow(); saveDraftNow(); clearPendingImg(); setReplyQuote(null);
-  pushUserAndReply(txt, img, null, qt);
+  ta.value = ""; autoGrow(); saveDraftNow();
+  pendingImg = null; pendingFile = null; renderPending(); updateSendState();
+  setReplyQuote(null);
+  pushUserAndReply(txt, img, null, qt, file);
   if (/晚安|想你|爱你|喜欢你|抱抱|亲亲|么么/.test(txt)) setTimeout(() => petalRain(14), 200);
 }
 
@@ -4617,7 +5119,10 @@ function buildSystemPrompt(recentMsgs) {
   const p = state.profile;
   const presetObj = STYLE_PRESETS.find(x => x.id === state.cfg.preset);
   const scanPool = Array.isArray(recentMsgs) ? recentMsgs.slice(-4) : (state.msgs || []).slice(-4);
-  const scanText = scanPool.map(m => String((m && m.text) || "")).join("\n").toLowerCase();
+  const scanText = scanPool.map(m => {
+    const fNames = msgFilesOf(m).map(f => f.name || "").join(" ");
+    return String((m && m.text) || "") + (fNames ? (" " + fNames) : "");
+  }).join("\n").toLowerCase();
   const mems = (state.memories || [])
     .filter(m => {
       if (!m.enabled) return false;
@@ -4659,6 +5164,11 @@ function buildSystemPrompt(recentMsgs) {
   return expandMacros(blocks.filter(x => x !== "").join("\n"));
 }
 
+function msgFilesOf(m) {
+  if (!m) return [];
+  if (Array.isArray(m.files) && m.files.length) return m.files;
+  return (m.file && m.file.name) ? [m.file] : [];
+}
 function mergeConsecutiveMessages(msgs) {
   const out = [];
   msgs.forEach(m => {
@@ -4667,21 +5177,61 @@ function mergeConsecutiveMessages(msgs) {
     const role = m.role === "assistant" ? "assistant" : "user";
     const quotePre = (m.quote && m.quote.text) ? ("［引用：" + m.quote.text + "］\n") : "";
     const bodyTxt = quotePre + (m.text || "");
+    const mFiles = msgFilesOf(m).slice();
     if (out.length && out[out.length - 1].role === role) {
       const last = out[out.length - 1];
       const texts = [last.text, bodyTxt].filter(Boolean);
       last.text = texts.join("\n");
       if (m.img) last.img = m.img;
       if (m.sticker) last.sticker = m.sticker;
+      if (mFiles.length) last.files = (last.files || []).concat(mFiles);
     } else {
-      out.push({ role: role, text: bodyTxt, img: m.img || null, sticker: m.sticker || null });
+      out.push({ role: role, text: bodyTxt, img: m.img || null, sticker: m.sticker || null, files: mFiles });
     }
   });
   return out;
 }
 function lastImageIndex(msgs) { for (let i = msgs.length - 1; i >= 0; i--) if (msgs[i].img) return i; return -1; }
-function messageTextForApi(m, includeImage) {
-  let text = m.text || "";
+function lastPdfIndex(msgs) {
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    if (msgs[i].role === "user" && msgFilesOf(msgs[i]).some(f => f.kind === "pdf" && f.data)) return i;
+  }
+  return -1;
+}
+function lastTextFileIndex(msgs) {
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    if (msgs[i].role === "user" && msgFilesOf(msgs[i]).some(f => f.kind === "text" && f.text)) return i;
+  }
+  return -1;
+}
+const FILE_OLD_EXCERPT = 1500;
+function formatTextFileBlock(f, full) {
+  const body = String(f.text || "");
+  const sizeStr = fmtBytes(f.size || 0);
+  if (full) {
+    const note = f.truncated
+      ? ("，原文共 " + (f.origChars || body.length) + " 字，已截取前 " + body.length + " 字")
+      : ("，共 " + body.length + " 字");
+    return "【附件文件：" + f.name + "（" + sizeStr + note + "）】\n" + body + "\n【附件结束】";
+  }
+  const excerpt = body.length > FILE_OLD_EXCERPT
+    ? (body.slice(0, FILE_OLD_EXCERPT) + "\n…（更早轮次附件，已省略其余 " + (body.length - FILE_OLD_EXCERPT) + " 字）")
+    : body;
+  return "【此前附件：" + f.name + "（" + sizeStr + "）】\n" + excerpt + "\n【附件节选结束】";
+}
+function messageTextForApi(m, includeImage, opt) {
+  const o = opt || {};
+  const parts = [];
+  msgFilesOf(m).forEach(f => {
+    if (f.kind === "text" && f.text) {
+      parts.push(formatTextFileBlock(f, !!o.fullTextFile));
+    } else if (f.kind === "pdf") {
+      if (o.includePdf) parts.push("（随消息附上 PDF 文件：" + f.name + "，" + fmtBytes(f.size || 0) + "）");
+      else parts.push("（此前发过 PDF 文件：" + f.name + "，" + fmtBytes(f.size || 0) + "）");
+    }
+  });
+  if (m.text) parts.push(m.text);
+  let text = parts.join("\n\n").trim();
   if (m.img && !includeImage && !text) text = "（此前发过一张图片）";
   if (!text && m.sticker) text = "[表情:" + m.sticker + "]";
   return text || "（消息）";
@@ -5287,16 +5837,27 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
   if (fmt !== "claude") {
     const endpoint = base.endsWith("/chat/completions") ? base : (base.endsWith("/v1") ? base + "/chat/completions" : base + "/v1/chat/completions");
     const imgAt = lastImageIndex(recentMsgs);
+    const pdfAt = lastPdfIndex(recentMsgs);
+    const txtAt = lastTextFileIndex(recentMsgs);
     const messages = [{ role: "system", content: sysRule }].concat(recentMsgs.map((m, i) => {
       const includeImage = i === imgAt && m.role === "user" && !!m.img;
-      if (includeImage) {
-        const caption = messageTextForApi(m, true);
-        return { role: "user", content: [
-          { type: "text", text: (!m.text && caption === "（消息）") ? "（发来一张图片，请结合画面自然回应）" : caption },
-          { type: "image_url", image_url: { url: m.img } }
-        ]};
+      const pdfFiles = (i === pdfAt && m.role === "user") ? msgFilesOf(m).filter(f => f.kind === "pdf" && f.data) : [];
+      const includePdf = pdfFiles.length > 0;
+      const fullTextFile = i === txtAt && m.role === "user";
+      const caption = messageTextForApi(m, includeImage, { fullTextFile: fullTextFile, includePdf: includePdf });
+      if (includeImage || includePdf) {
+        const blocks = [];
+        let finalCaption = caption;
+        if (!m.text && includePdf && !includeImage) finalCaption = caption + "\n请阅读这份 PDF 文档并结合内容自然回应。";
+        else if (!m.text && includeImage && !includePdf && caption === "（消息）") finalCaption = "（发来一张图片，请结合画面自然回应）";
+        blocks.push({ type: "text", text: finalCaption });
+        if (includeImage) blocks.push({ type: "image_url", image_url: { url: m.img } });
+        pdfFiles.forEach(f => {
+          blocks.push({ type: "file", file: { filename: f.name || "document.pdf", file_data: f.data } });
+        });
+        return { role: "user", content: blocks };
       }
-      return { role: m.role, content: messageTextForApi(m, false) };
+      return { role: m.role, content: caption };
     }));
     const body = { model: model, messages: messages, temperature: temp, max_tokens: maxTokens, stream: wantStream };
     if (effort) body.reasoning_effort = effort;
@@ -5327,20 +5888,35 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
   let cMsgs = recentMsgs.slice();
   if (cMsgs.length && cMsgs[0].role !== "user") cMsgs = [{ role: "user", text: "（开始对话）", img: null, sticker: null }].concat(cMsgs);
   const claudeImgAt = lastImageIndex(cMsgs);
+  const claudePdfAt = lastPdfIndex(cMsgs);
+  const claudeTxtAt = lastTextFileIndex(cMsgs);
   const messages = cMsgs.map((m, i) => {
     const includeImage = i === claudeImgAt && m.role === "user" && !!m.img;
-    if (includeImage) {
-      const parts = String(m.img).split(",");
-      const meta = parts[0] || ""; const b64 = parts.slice(1).join(",");
-      const mimeMatch = meta.match(/data:(.*?);/);
-      const mime = (mimeMatch && mimeMatch[1]) || "image/jpeg";
-      const caption = messageTextForApi(m, true);
-      return { role: "user", content: [
-        { type: "image", source: { type: "base64", media_type: mime, data: b64 } },
-        { type: "text", text: (!m.text && caption === "（消息）") ? "（发来一张图片，请结合画面自然回应）" : caption }
-      ]};
+    const pdfFiles = (i === claudePdfAt && m.role === "user") ? msgFilesOf(m).filter(f => f.kind === "pdf" && f.data) : [];
+    const includePdf = pdfFiles.length > 0;
+    const fullTextFile = i === claudeTxtAt && m.role === "user";
+    const caption = messageTextForApi(m, includeImage, { fullTextFile: fullTextFile, includePdf: includePdf });
+    if (includeImage || includePdf) {
+      const blocks = [];
+      pdfFiles.forEach(f => {
+        const parts = String(f.data).split(",");
+        const b64 = parts.slice(1).join(",");
+        if (b64) blocks.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: b64 } });
+      });
+      if (includeImage) {
+        const parts = String(m.img).split(",");
+        const meta = parts[0] || ""; const b64 = parts.slice(1).join(",");
+        const mimeMatch = meta.match(/data:(.*?);/);
+        const mime = (mimeMatch && mimeMatch[1]) || "image/jpeg";
+        blocks.push({ type: "image", source: { type: "base64", media_type: mime, data: b64 } });
+      }
+      let finalCaption = caption;
+      if (!m.text && includePdf && !includeImage) finalCaption = caption + "\n请阅读这份 PDF 文档并结合内容自然回应。";
+      else if (!m.text && includeImage && !includePdf && caption === "（消息）") finalCaption = "（发来一张图片，请结合画面自然回应）";
+      blocks.push({ type: "text", text: finalCaption });
+      return { role: "user", content: blocks };
     }
-    return { role: m.role, content: messageTextForApi(m, false) };
+    return { role: m.role, content: caption };
   });
   const claudeTemp = Math.min(1, temp);
   const body = { model: model, max_tokens: maxTokens, temperature: claudeTemp, system: sysRule, messages: messages, stream: wantStream };
@@ -5423,9 +5999,9 @@ async function consumeSSE(readable, fmt, onDelta, onSources, onUsage) {
 let sending = false;
 let activeAbort = null;
 
-async function pushUserAndReply(text, img, sticker, quote) {
+async function pushUserAndReply(text, img, sticker, quote, file) {
   if (sending) return;
-  const userMsg = { id: uid(), role: "user", text: text || "", img: img || null, sticker: sticker || null, quote: quote || null, t: Date.now() };
+  const userMsg = { id: uid(), role: "user", text: text || "", img: img || null, file: file || null, sticker: sticker || null, quote: quote || null, t: Date.now() };
   state.msgs.push(userMsg); save();
   appendMessage(userMsg, true, false);
   scrollBottom(true);
@@ -5702,13 +6278,13 @@ function bindEvents() {
   $("#editMsgSaveOnly").addEventListener("click", () => {
     const m = state.msgs.find(x => x.id === editingMsgId);
     const val = $("#editMsgTa").value.trim();
-    if (!m || !val) return;
+    if (!m || (!val && !m.img && !m.file)) return;
     m.text = val; save(); closeLayer("editMsgLayer"); renderChat(true); showToast("已保存修改");
   });
   $("#editMsgResend").addEventListener("click", () => {
     const idx = state.msgs.findIndex(x => x.id === editingMsgId);
     const val = $("#editMsgTa").value.trim();
-    if (idx < 0 || !val) return;
+    if (idx < 0 || (!val && !state.msgs[idx].img && !state.msgs[idx].file)) return;
     state.msgs[idx].text = val;
     const anchor = compactAnchorIndex();
     if (anchor >= 0 && idx <= anchor) state.compact = defaultCompact();
@@ -5716,6 +6292,15 @@ function bindEvents() {
     state.msgs = state.msgs.slice(0, idx + 1);
     save(); closeLayer("editMsgLayer"); renderChat();
     triggerReply();
+  });
+  $("#filePvActBtn").addEventListener("click", async () => {
+    if (!previewingFile) return;
+    if (previewingFile.kind === "pdf") {
+      openOrDownloadPdf(previewingFile);
+      return;
+    }
+    try { await navigator.clipboard.writeText(previewingFile.text || ""); showToast("已复制文件内容"); }
+    catch (e) { showToast("复制失败，请手动选中"); }
   });
 
   // 提炼记忆确认
@@ -5761,9 +6346,17 @@ function bindEvents() {
   });
   ta.addEventListener("focus", () => { toggleStickerPanel(false); syncAmbientPause(); setTimeout(() => scrollBottom(false), 300); });
   ta.addEventListener("blur", () => { setTimeout(syncAmbientPause, 0); });
+  ta.addEventListener("paste", e => {
+    const cd = e.clipboardData;
+    if (!cd || !cd.files || !cd.files.length) return;
+    if (cd.getData && cd.getData("text/plain")) return;
+    e.preventDefault();
+    readSelectedFile(cd.files[0]);
+  });
   $("#sendBtn").addEventListener("click", sendCurrent);
   $("#stkBtn").addEventListener("click", () => toggleStickerPanel());
   $("#imgBtn").addEventListener("click", () => $("#imgPick").click());
+  $("#fileBtn").addEventListener("click", () => $("#filePick").click());
   $("#webBtn").addEventListener("click", () => {
     state.cfg.webSearch = !state.cfg.webSearch;
     save();
@@ -5784,7 +6377,17 @@ function bindEvents() {
     if (!f) return;
     compressImg(f, 512, url => { pendingImg = url; renderPending(); updateSendState(); });
   });
+  $("#filePick").addEventListener("change", e => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    readSelectedFile(f);
+  });
   $("#pendingDel").addEventListener("click", clearPendingImg);
+  $("#pendingFileDel").addEventListener("click", e => { e.stopPropagation(); clearPendingFile(); });
+  $("#pendingFileBox").addEventListener("click", e => {
+    if (e.target.closest("#pendingFileDel")) return;
+    if (pendingFile) openFilePreview(pendingFile);
+  });
 
   // 抽屉
   $("#tabMemories").addEventListener("click", () => { drawerTab = "memories"; closeSheet(); renderDrawer(); });
@@ -5977,7 +6580,7 @@ function toggleReceipt(el) {
 /* ---------- 长按 / 右键打开气泡菜单 ---------- */
 let lpSuppressUntil = 0;
 function lpTargetOf(node) {
-  const t = node && node.closest ? node.closest(".bubble, .sticker-msg, .sticker-miss") : null;
+  const t = node && node.closest ? node.closest(".bubble, .sticker-msg, .sticker-miss, .file-card") : null;
   if (!t || !t.dataset.msgid || t.dataset.msgid.indexOf("tmp_") === 0) return null;
   return t;
 }
@@ -6184,7 +6787,7 @@ function bindSwipeToQuote(box) {
       setTimeout(() => { r.style.transition = ""; if (h) h.remove(); }, 360);
       if (ok) {
         const m = state.msgs.find(x => x.id === r.dataset.msgid);
-        if (m) setReplyQuote({ id: m.id, role: m.role, text: (m.text || (m.sticker ? "[表情:" + m.sticker + "]" : "［图片］")).slice(0, 120) });
+        if (m) setReplyQuote({ id: m.id, role: m.role, text: msgBriefLabel(m).slice(0, 120) });
       }
     }
     row = null; hint = null; mode = ""; dx = 0; pid = null;

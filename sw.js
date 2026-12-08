@@ -4,7 +4,7 @@
  * - 离线或弱网时无缝回退本地缓存；
  * - 跨域请求（包括 LLM API）绝不拦截、绝不写入缓存。
  */
-const CACHE_NAME = "xiaowu-shell-v11";
+const CACHE_NAME = "xiaowu-shell-v12";
 
 const SHELL = [
   "./",
@@ -77,10 +77,13 @@ self.addEventListener("fetch", (event) => {
 
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_NAME);
+  const netReq = request.mode === "navigate"
+    ? new Request(request.url, { cache: "no-cache", credentials: "same-origin" })
+    : new Request(request, { cache: "no-cache" });
   try {
-    const response = await fetch(request, { cache: "no-cache" });
-    if (response && response.ok) {
-      cache.put(request, response.clone());
+    const response = await fetch(netReq);
+    if (response && response.ok && response.type === "basic") {
+      cache.put(canonicalGetHref(request), response.clone()).catch(() => {});
       return response;
     }
   } catch (e) {
@@ -93,5 +96,5 @@ async function networkFirst(request) {
   const fallback = (await cache.match(indexReq, { ignoreSearch: true }))
     || (await cache.match(rootReq, { ignoreSearch: true }));
   if (fallback) return fallback;
-  return fetch(request);
+  return fetch(netReq);
 }
