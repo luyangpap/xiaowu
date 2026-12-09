@@ -655,10 +655,17 @@
   .src-item-host { font-size: 11px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .src-item .ic { width: 13px; height: 13px; color: var(--text3); flex-shrink: 0; }
   .search-sub[hidden] { display: none !important; }
+  .msg-grow { position: relative; display: grid; }
+  .msg-mirror,
   .msg-input {
-    width: 100%; min-width: 0; height: 32px; min-height: 32px; margin: 0; padding: 4px 15px 4px;
-    border: 0; background: transparent;
-    font-size: 16px; line-height: 24px; resize: none; overflow-y: hidden; display: block;
+    grid-area: 1 / 1; width: 100%; min-width: 0; min-height: 32px; max-height: 152px;
+    margin: 0; padding: 4px 15px 4px; border: 0;
+    font-family: inherit; font-size: 16px; font-weight: 400; line-height: 24px; letter-spacing: normal;
+    white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word; tab-size: 4;
+  }
+  .msg-mirror { visibility: hidden; pointer-events: none; overflow: hidden; user-select: none; }
+  .msg-input {
+    height: 100%; background: transparent; resize: none; overflow-y: hidden; display: block;
     -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   }
   .msg-input:focus-visible { outline: none; }
@@ -1448,7 +1455,10 @@
         <div class="stk-grid" id="stickerGrid"></div>
       </div>
       <div class="inputbar">
-        <textarea id="msgInput" class="msg-input" rows="1" placeholder="发条消息…" aria-label="输入消息" enterkeyhint="enter"></textarea>
+        <div class="msg-grow" id="msgGrow">
+          <div class="msg-mirror" id="msgMirror" aria-hidden="true">&#8203;</div>
+          <textarea id="msgInput" class="msg-input" rows="1" placeholder="发条消息…" aria-label="输入消息" enterkeyhint="enter"></textarea>
+        </div>
         <div class="composer-bar">
           <div class="composer-tools">
             <button class="icon-btn press" id="stkBtn" type="button" aria-label="表情" aria-expanded="false" aria-controls="stkPanel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M20 12.6V7.6A3.6 3.6 0 0 0 16.4 4H7.6A3.6 3.6 0 0 0 4 7.6v8.8A3.6 3.6 0 0 0 7.6 20h5z"/><path d="M12.6 20h-5A3.6 3.6 0 0 1 4 16.4V7.6A3.6 3.6 0 0 1 7.6 4h8.8A3.6 3.6 0 0 1 20 7.6v5"/><path d="M20 12.6 12.6 20"/><path class="a" d="M20 12.6h-3.3a4 4 0 0 0-4 4V20"/><path d="M9.2 9.4v.6M14.4 9.4v.6" style="stroke-width:2.3"/><path d="M8.9 13.3c.9.8 2 1.15 3.1 1"/></svg></button>
@@ -3529,56 +3539,28 @@ function openFilePreview(f) {
 /* ---------- 输入栏、附件与表情 ---------- */
 let pendingImg = null;
 let pendingFile = null;
-const TA_MIN_H = 32;
 const TA_MAX_H = 24 * 6 + 8;
-let taH = TA_MIN_H, taPrevLen = 0, taRaf = 0, taWantShrink = false, taComposing = false;
-function autoGrow(forceShrink, composing) {
-  const ta = $("#msgInput");
-  if (!ta) return;
+let taOvRaf = 0;
+function syncMsgOverflow() {
+  taOvRaf = 0;
+  const ta = $("#msgInput"), m = $("#msgMirror");
+  if (!ta || !m) return;
+  const needsScroll = m.scrollHeight > TA_MAX_H + 2 || ta.scrollHeight > ta.clientHeight + 8;
+  const ov = needsScroll ? "auto" : "hidden";
+  if (ta.style.overflowY !== ov) ta.style.overflowY = ov;
+  if (!needsScroll && ta.scrollTop !== 0) ta.scrollTop = 0;
+}
+function autoGrow() {
+  const ta = $("#msgInput"), m = $("#msgMirror");
+  if (!ta || !m) return;
   const v = ta.value;
+  m.textContent = v ? (v + "\u200b") : "\u200b";
   if (!v) {
-    if (taH !== TA_MIN_H) { ta.style.height = TA_MIN_H + "px"; taH = TA_MIN_H; }
     if (ta.style.overflowY !== "hidden") ta.style.overflowY = "hidden";
     if (ta.scrollTop !== 0) ta.scrollTop = 0;
-    taPrevLen = 0;
     return;
   }
-  const curSh = ta.scrollHeight;
-  let sh = curSh;
-  const prevTop = ta.scrollTop;
-  const wantShrink = !composing && taH > TA_MIN_H && (forceShrink === true || v.length < taPrevLen) && curSh <= TA_MAX_H + 24;
-  if (wantShrink) {
-    ta.style.height = TA_MIN_H + "px";
-    sh = ta.scrollHeight;
-  } else {
-    // 单行中文标点或 emoji 字形可能略高 1~3px，留 4px 容差免重排；换行（+24px）时即便组词中也立即撑开
-    if (sh <= taH + 4) {
-      taPrevLen = v.length;
-      if (taH < TA_MAX_H && ta.scrollTop !== 0) ta.scrollTop = 0;
-      return;
-    }
-  }
-  taPrevLen = v.length;
-  const h = Math.max(TA_MIN_H, Math.min(sh, TA_MAX_H));
-  if (h !== taH) { ta.style.height = h + "px"; taH = h; }
-  const scrollable = sh > TA_MAX_H + 2;
-  const ov = scrollable ? "auto" : "hidden";
-  if (ta.style.overflowY !== ov) ta.style.overflowY = ov;
-  if (!scrollable) {
-    if (ta.scrollTop !== 0) ta.scrollTop = 0;
-  } else if (wantShrink) {
-    ta.scrollTop = prevTop;
-  }
-}
-function autoGrowSoon(forceShrink, composing) {
-  if (forceShrink) taWantShrink = true;
-  if (composing !== undefined) taComposing = !!composing;
-  if (taRaf) return;
-  taRaf = requestAnimationFrame(() => {
-    taRaf = 0;
-    const fs = taWantShrink; taWantShrink = false;
-    autoGrow(fs, taComposing);
-  });
+  if (!taOvRaf) taOvRaf = requestAnimationFrame(syncMsgOverflow);
 }
 let sendStateKey = "";
 function updateSendState() {
@@ -6351,16 +6333,13 @@ function bindEvents() {
     renderDrawer();
   });
 
-  // 输入栏（中文组词换行即时撑高、单行免重排、手机端换行键只换行不误发送）
+  // 输入栏（CSS Grid 镜像撑高：增删字零塌缩、组词即时撑开、手机端换行键只换行不误发送）
   const ta = $("#msgInput");
-  ta.addEventListener("compositionstart", () => { taComposing = true; });
-  ta.addEventListener("compositionend", () => { taComposing = false; updateSendState(); saveDraftSoon(); autoGrowSoon(true, false); });
-  ta.addEventListener("input", e => {
-    const comp = !!(e && e.isComposing);
-    taComposing = comp;
+  ta.addEventListener("compositionend", () => { autoGrow(); updateSendState(); saveDraftSoon(); });
+  ta.addEventListener("input", () => {
+    autoGrow();
     updateSendState();
     saveDraftSoon();
-    autoGrowSoon(false, comp);
   });
   window.addEventListener("pagehide", saveDraftNow);
   document.addEventListener("visibilitychange", () => { if (document.hidden) saveDraftNow(); });
@@ -6369,7 +6348,7 @@ function bindEvents() {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendCurrent(); }
   });
   ta.addEventListener("focus", () => { toggleStickerPanel(false); syncAmbientPause(); setTimeout(() => scrollBottom(false), 300); });
-  ta.addEventListener("blur", () => { taComposing = false; setTimeout(syncAmbientPause, 0); });
+  ta.addEventListener("blur", () => { setTimeout(syncAmbientPause, 0); });
   ta.addEventListener("paste", e => {
     const cd = e.clipboardData;
     if (!cd || !cd.files || !cd.files.length) return;
