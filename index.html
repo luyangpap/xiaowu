@@ -709,7 +709,7 @@
     background: radial-gradient(90% 40% at 100% 0%, var(--glow-2), transparent 70%), var(--grain-img);
     background-size: auto, 180px 180px; opacity: 1;
   }
-  .drawer > * { position: relative; z-index: 1; }
+  .drawer > :not(.sheet):not(.fab):not(.sheet-mask) { position: relative; z-index: 1; }
   .layer.open .drawer { transform: none; }
   .drawer-head { display: flex; align-items: center; justify-content: space-between; height: 60px; padding: 0 8px 0 20px; flex-shrink: 0; }
   .drawer-head h2 { font-size: 20px; letter-spacing: .12em; display: flex; align-items: center; gap: 8px; }
@@ -889,15 +889,22 @@
   }
   .fab .ic { stroke-width: 2.2; width: 24px; height: 24px; transition: transform .35s var(--spring); }
   .fab:hover .ic { transform: rotate(90deg); }
+  .sheet-mask {
+    position: absolute; inset: 0; z-index: 7; background: var(--overlay);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .28s, visibility 0s linear .28s;
+  }
+  .sheet-mask.open { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .28s, visibility 0s; }
   .sheet {
-    position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; max-height: 84%; overflow-y: auto;
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 8; max-height: 86%; overflow-y: auto;
     background: var(--surface-solid); border-radius: 26px 26px 0 0; border-top: 1px solid var(--line);
     box-shadow: 0 -16px 40px rgba(30, 18, 8, .22);
     padding: 26px 18px calc(18px + env(safe-area-inset-bottom, 0px));
-    transform: translateY(105%); transition: transform .36s var(--ease);
+    transform: translateY(105%); visibility: hidden; pointer-events: none;
+    transition: transform .36s var(--ease), visibility 0s linear .36s;
   }
   .sheet::before { content: ""; position: absolute; top: 9px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: var(--line-2); }
-  .sheet.open { transform: none; }
+  .sheet.open { transform: none; visibility: visible; pointer-events: auto; transition: transform .36s var(--ease), visibility 0s; }
   .sheet h3 { font-size: 17px; margin-bottom: 8px; letter-spacing: .06em; }
   .sheet .flabel { margin-top: 12px; }
   .sheet .seg { margin: 0; }
@@ -917,7 +924,7 @@
     background: radial-gradient(100% 40% at 50% 0%, var(--glow-2), transparent 70%), var(--grain-img);
     background-size: auto, 180px 180px;
   }
-  .page > * { position: relative; }
+  .page > :not(.sheet):not(.sheet-mask) { position: relative; }
   .layer.open .page { transform: none; }
   .page-head {
     display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 2;
@@ -1049,6 +1056,7 @@
     font-size: 15px; line-height: 1.5; transition: background-color .3s, border-color .2s, box-shadow .2s, color .3s;
   }
   .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--card); }
+  input[type="date"].input { min-width: 0; max-width: 100%; }
   textarea.input { resize: vertical; line-height: 1.65; }
   select.input {
     appearance: none; -webkit-appearance: none; padding-right: 36px;
@@ -1514,6 +1522,7 @@
         <button class="icon-btn press" id="addAnniTopBtn" type="button" aria-label="新增纪念日"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
       </header>
       <div class="page-body" id="calBody"></div>
+      <div class="sheet-mask" id="calSheetMask" aria-hidden="true"></div>
       <div class="sheet" id="calSheet" inert></div>
     </div>
   </section>
@@ -3176,26 +3185,39 @@ function flashRow(row) {
 }
 
 /* ---------- 搜索 ---------- */
+let searchTimer = null;
 function openSearch() {
   const bar = $("#searchBar");
   const wasOpen = !bar.hidden;
   bar.hidden = false;
   if (!wasOpen) navPush("search", () => closeSearch(true));
-  $("#searchInput").focus();
-  runSearch();
+  const cur = $("#searchInput").value.trim();
+  if (cur) runSearch();
+  else { searchQuery = ""; searchHits = []; searchIdx = -1; $("#searchCnt").textContent = "0/0"; }
+  requestAnimationFrame(() => { const inp = $("#searchInput"); if (inp) inp.focus({ preventScroll: true }); });
 }
 function closeSearch(fromPop) {
   const bar = $("#searchBar");
   if (bar.hidden) return;
+  clearTimeout(searchTimer); searchTimer = null;
+  const hadHighlight = !!searchQuery;
   bar.hidden = true;
   if (fromPop !== true) navPop("search");
   searchQuery = ""; searchHits = []; searchIdx = -1;
   $("#searchInput").value = "";
-  renderChat(true);
+  $("#searchCnt").textContent = "0/0";
+  if (hadHighlight) renderChat(true);
+}
+function runSearchSoon() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(runSearch, 180);
 }
 function runSearch() {
-  searchQuery = $("#searchInput").value.trim();
-  renderChat(true);
+  clearTimeout(searchTimer); searchTimer = null;
+  const next = $("#searchInput").value.trim();
+  const prev = searchQuery;
+  searchQuery = next;
+  if (next || prev) renderChat(true);
   searchHits = []; searchIdx = -1;
   if (!searchQuery) { $("#searchCnt").textContent = "0/0"; return; }
   const q = searchQuery.toLowerCase();
@@ -3356,65 +3378,46 @@ async function onMsgActionClick(act) {
   }
 }
 
-/* ---------- 全手势系统返回键拦截（History 栈） ---------- */
+/* ---------- 全手势系统返回键拦截（零 history.go 守卫栈，杜绝点菜单闪退） ---------- */
 const CAN_HIST = !!(window.history && typeof history.pushState === "function" && location.protocol !== "file:");
-let navSeq = 0, navHistDepth = 0, navPendingBack = 0, navFlushScheduled = false;
+let navGuardCount = 0;
 const navStack = [];
 
+function ensureNavGuard() {
+  if (!CAN_HIST) return;
+  const need = Math.min(2, navStack.length + (moreOpen ? 1 : 0));
+  while (navGuardCount < need) {
+    navGuardCount++;
+    try { history.pushState({ xwNav: 1, xwIdx: navGuardCount }, ""); } catch (e) { navGuardCount--; break; }
+  }
+}
 function initBackNav() {
   if (!CAN_HIST) return;
-  try { history.replaceState({ xwNav: 1, xwSeq: 0, xwDepth: 0 }, ""); } catch (e) {}
+  try { history.replaceState({ xwNav: 1, xwIdx: 0 }, ""); } catch (e) {}
   window.addEventListener("popstate", e => {
     const st = e.state && e.state.xwNav ? e.state : null;
-    const targetSeq = st ? st.xwSeq : 0;
-    navHistDepth = st ? st.xwDepth : 0;
-    while (navStack.length && navStack[navStack.length - 1].seq > targetSeq) {
-      const item = navStack.pop();
-      try { item.close(true); } catch (err) {}
+    navGuardCount = st ? Math.max(0, Number(st.xwIdx) || 0) : 0;
+    if (moreOpen) {
+      closeMoreMenu(false, true);
+      return;
     }
-  });
-}
-function navFlushBack() {
-  if (navFlushScheduled || !CAN_HIST) return;
-  navFlushScheduled = true;
-  Promise.resolve().then(() => {
-    navFlushScheduled = false;
-    if (navPendingBack > 0) {
-      const step = Math.min(navPendingBack, navHistDepth);
-      navPendingBack = 0;
-      if (step > 0) {
-        navHistDepth -= step;
-        try { history.go(-step); } catch (e) {}
-      }
+    if (navStack.length) {
+      const top = navStack.pop();
+      try { top.close(true); } catch (err) {}
+    } else if (navGuardCount > 0) {
+      showToast("再返回一次即可退出小屋");
     }
   });
 }
 function navPush(key, closeFn) {
-  if (navStack.some(x => x.key === key)) return;
-  const seq = ++navSeq;
-  navStack.push({ seq: seq, key: key, close: closeFn });
-  if (!CAN_HIST) return;
-  if (navPendingBack > 0) {
-    navPendingBack--;
-    try { history.replaceState({ xwNav: 1, xwSeq: seq, xwDepth: navHistDepth }, ""); } catch (e) {}
-  } else {
-    navHistDepth++;
-    try { history.pushState({ xwNav: 1, xwSeq: seq, xwDepth: navHistDepth }, ""); } catch (e) {}
-  }
+  const i = navStack.findIndex(x => x.key === key);
+  if (i >= 0) navStack.splice(i, 1);
+  navStack.push({ key: key, close: closeFn });
+  ensureNavGuard();
 }
 function navPop(key) {
-  const idx = navStack.findIndex(x => x.key === key);
-  if (idx < 0) return;
-  const wasTop = idx === navStack.length - 1;
-  navStack.splice(idx, 1);
-  if (!CAN_HIST) return;
-  if (navStack.length === 0) {
-    navPendingBack = navHistDepth;
-    navFlushBack();
-  } else if (wasTop) {
-    navPendingBack++;
-    navFlushBack();
-  }
+  const i = navStack.findIndex(x => x.key === key);
+  if (i >= 0) navStack.splice(i, 1);
 }
 
 /* ---------- 浮层管理 ---------- */
@@ -4443,7 +4446,7 @@ let editingAnniId = null;
 function openCalPage() {
   const p = shParts(new Date());
   calYear = p.y; calMonth = p.m; calSelDate = todayStr();
-  closeCalSheet();
+  closeCalSheet(true);
   renderCalPage();
   openLayer("calPage");
 }
@@ -4451,8 +4454,10 @@ function openCalPage() {
 function buildDayActivityMap() {
   const chats = {}, notes = {};
   state.msgs.forEach(m => {
-    if (!m.t) return;
-    const p = shParts(new Date(m.t));
+    if (!m || !m.t || !isFinite(m.t)) return;
+    const dt = new Date(m.t);
+    if (isNaN(dt.getTime())) return;
+    const p = shParts(dt);
     const ds = toDateStr(p.y, p.m, p.d);
     chats[ds] = (chats[ds] || 0) + 1;
   });
@@ -4656,15 +4661,18 @@ function animateHero(root) {
 
 function openCalSheet(prefill) {
   const sh = $("#calSheet");
+  const mask = $("#calSheetMask");
   const pf = prefill || {};
   editingAnniId = pf.id || null;
   const curKind = ANNI_KINDS.some(k => k.id === pf.kind) ? pf.kind : "since";
+  const dp = parseYMD(pf.date || calSelDate || todayStr());
+  const initDate = dp ? toDateStr(dp.y, dp.m, dp.d) : todayStr();
   sh.innerHTML = `<form id="anniForm" novalidate>
     <h3 class="serif">${editingAnniId ? "编辑纪念日" : "新增纪念日"}</h3>
     <label class="flabel" for="aTitle">名称</label>
     <input id="aTitle" class="input" maxlength="30" placeholder="例如 我们在一起 / 她的生日 / 一起去旅行" value="${escapeHtml(pf.title || "")}" autocomplete="off">
     <label class="flabel" for="aDate">日期</label>
-    <input id="aDate" class="input" type="date" value="${escapeHtml(pf.date || calSelDate || todayStr())}">
+    <input id="aDate" class="input" type="date" value="${escapeHtml(initDate)}">
     <label class="flabel" for="aKind">计时方式</label>
     <select id="aKind" class="input">${ANNI_KINDS.map(k => `<option value="${k.id}"${k.id === curKind ? " selected" : ""}>${k.label}</option>`).join("")}</select>
     <label class="flabel" for="aNote">备注（选填）</label>
@@ -4677,16 +4685,20 @@ function openCalSheet(prefill) {
       <button type="submit" class="btn primary press">${editingAnniId ? "保存" : "记下这一天"}</button>
     </div>
   </form>`;
+  sh.scrollTop = 0;
   sh.inert = false; sh.classList.add("open"); calSheetOpen = true;
+  if (mask) mask.classList.add("open");
   navPush("calSheet", () => closeCalSheet(true));
-  setTimeout(() => { const f = $("#aTitle"); if (f) f.focus({ preventScroll: true }); }, 100);
-  sh.querySelector("[data-cal-cancel]").addEventListener("click", closeCalSheet);
+  if (!IS_COARSE.matches) setTimeout(() => { const f = $("#aTitle"); if (f) f.focus({ preventScroll: true }); }, 100);
+  sh.querySelector("[data-cal-cancel]").addEventListener("click", () => closeCalSheet(false));
   $("#anniForm").addEventListener("submit", e => {
     e.preventDefault();
     const title = $("#aTitle").value.trim();
-    const date = $("#aDate").value;
+    const dateRaw = ($("#aDate").value || "").trim();
+    const pDate = parseYMD(dateRaw);
     if (!title) { showToast("纪念日名称还没写"); $("#aTitle").focus(); return; }
-    if (!date) { showToast("请选择日期"); return; }
+    if (!pDate) { showToast("请选择有效的日期"); $("#aDate").focus(); return; }
+    const date = toDateStr(pDate.y, pDate.m, pDate.d);
     const pin = $("#aPin").checked || state.anniversaries.length === 0;
     if (pin) state.anniversaries.forEach(x => { x.pinned = false; });
     const item = { id: editingAnniId || uid(), title: title, date: date, kind: $("#aKind").value, note: $("#aNote").value.trim(), pinned: pin };
@@ -4698,11 +4710,14 @@ function openCalSheet(prefill) {
       state.anniversaries.push(item);
       showToast("纪念日已记下");
     }
-    save(); closeCalSheet(); renderAnniStrip(); renderCalPage();
+    if (state.anniversaries.length && !state.anniversaries.some(x => x.pinned)) state.anniversaries[0].pinned = true;
+    save(); closeCalSheet(false); renderAnniStrip(); renderCalPage();
   });
 }
 function closeCalSheet(fromPop) {
   const sh = $("#calSheet");
+  const mask = $("#calSheetMask");
+  if (mask) mask.classList.remove("open");
   if (!calSheetOpen && !sh.classList.contains("open")) return;
   sh.classList.remove("open"); sh.inert = true; calSheetOpen = false;
   if (fromPop !== true) navPop("calSheet");
@@ -6238,10 +6253,14 @@ function bindEvents() {
     compressImg(f, 256, url => { state.avatar = url; save(); refreshTopAvatar(); renderChat(true); showToast(herName() + "的头像已换好"); });
   });
   $("#openSettingsBtn").addEventListener("click", openSettings);
-  $("#openCalBtn").addEventListener("click", openCalPage);
+  $("#openCalBtn").addEventListener("click", e => { e.stopPropagation(); closeMoreMenu(false); openCalPage(); });
   $("#anniStrip").addEventListener("click", openCalPage);
-  $("#openSearchBtn").addEventListener("click", () => $("#searchBar").hidden ? openSearch() : closeSearch());
-  $("#searchInput").addEventListener("input", runSearch);
+  $("#openSearchBtn").addEventListener("click", e => {
+    e.stopPropagation();
+    closeMoreMenu(false);
+    if ($("#searchBar").hidden) openSearch(); else closeSearch();
+  });
+  $("#searchInput").addEventListener("input", runSearchSoon);
   $("#searchPrev").addEventListener("click", () => stepSearch(-1));
   $("#searchNext").addEventListener("click", () => stepSearch(1));
   $("#searchClose").addEventListener("click", closeSearch);
@@ -6403,6 +6422,7 @@ function bindEvents() {
   // 日历页
   $("#calBody").addEventListener("click", onCalBodyClick);
   $("#addAnniTopBtn").addEventListener("click", () => openCalSheet({ date: calSelDate }));
+  $("#calSheetMask").addEventListener("click", () => closeCalSheet(false));
 
   // 设置页
   $("#presetGrid").addEventListener("click", async e => {
@@ -6660,23 +6680,22 @@ function openMoreMenu() {
   menu.hidden = false;
   $("#moreBtn").setAttribute("aria-expanded", "true");
   moreOpen = true;
-  navPush("more", () => closeMoreMenu(true, true));
-  const first = menu.querySelector(".more-item");
-  if (first) first.focus({ preventScroll: true });
+  ensureNavGuard();
+  if (!IS_COARSE.matches) {
+    const first = menu.querySelector(".more-item");
+    if (first) first.focus({ preventScroll: true });
+  }
 }
-function closeMoreMenu(refocus, fromPop) {
+function closeMoreMenu(refocus) {
   if (!moreOpen) return;
   $("#moreMenu").hidden = true;
   $("#moreBtn").setAttribute("aria-expanded", "false");
   moreOpen = false;
-  if (fromPop !== true) navPop("more");
   if (refocus) $("#moreBtn").focus({ preventScroll: true });
 }
 function initMoreMenu() {
   const btn = $("#moreBtn"), menu = $("#moreMenu");
   btn.addEventListener("click", e => { e.stopPropagation(); if (moreOpen) closeMoreMenu(false); else openMoreMenu(); });
-  // 捕获阶段先收起菜单并把焦点交还给「更多」，再让菜单项自己的处理函数执行
-  menu.addEventListener("click", e => { if (e.target.closest(".more-item")) closeMoreMenu(true); }, true);
   menu.addEventListener("keydown", e => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     const items = Array.from(menu.querySelectorAll(".more-item"));
