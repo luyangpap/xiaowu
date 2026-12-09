@@ -420,6 +420,86 @@
     box-shadow: 0 0 10px var(--accent); animation: pulse .9s ease-in-out infinite;
   }
   .bubble mark { background: rgba(240, 150, 60, .38); color: inherit; border-radius: 4px; padding: 0 2px; }
+  /* 气泡轻量 Markdown 排版 */
+  .bubble strong { font-weight: 700; }
+  .bubble em { font-style: italic; }
+  .bubble del { opacity: .65; text-decoration: line-through; }
+  .bubble .md-inline {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .88em; padding: 1px 5px; border-radius: 6px;
+    background: color-mix(in srgb, var(--text) 9%, transparent);
+    word-break: break-all;
+  }
+  .bubble .md-link {
+    color: var(--accent); text-decoration: underline; text-underline-offset: 2px;
+    word-break: break-all;
+  }
+  .row.me .bubble .md-link { color: inherit; text-decoration-color: currentColor; }
+  .bubble .md-h { font-weight: 700; font-size: 1.03em; margin: 4px 0 2px; letter-spacing: .01em; }
+  .bubble .md-bq {
+    margin: 4px 0; padding: 3px 0 3px 9px; border-left: 2.5px solid var(--accent-2);
+    color: var(--text2); font-size: .95em;
+  }
+  .row.me .bubble .md-bq { color: inherit; opacity: .9; border-left-color: currentColor; }
+  .bubble .md-li { display: flex; align-items: baseline; gap: 6px; margin: 1px 0; }
+  .bubble .md-dot, .bubble .md-num { flex-shrink: 0; color: var(--accent); font-weight: 600; font-size: .92em; }
+  .row.me .bubble .md-dot, .row.me .bubble .md-num { color: inherit; opacity: .85; }
+  .bubble .md-codeblock {
+    margin: 6px 0; border-radius: 12px; overflow: hidden;
+    background: color-mix(in srgb, var(--bg-2) 85%, var(--card));
+    border: 1px solid var(--line-2); color: var(--text); text-align: left;
+  }
+  .bubble .md-code-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 4px 8px 4px 11px; border-bottom: 1px solid var(--line);
+    font-size: 11px; color: var(--text3); font-family: var(--sans);
+  }
+  .bubble .md-copy-btn {
+    padding: 2px 8px; border-radius: 7px; font-size: 11px; color: var(--text2);
+    background: var(--card); border: 1px solid var(--line); cursor: pointer;
+  }
+  .bubble .md-copy-btn:active { transform: scale(.95); }
+  .bubble .md-codeblock pre {
+    margin: 0; padding: 9px 11px; overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px; line-height: 1.55; white-space: pre; word-break: normal;
+  }
+
+  /* 分页加载更早消息 */
+  .load-more-wrap { display: flex; justify-content: center; margin: 8px 0 12px; }
+  .load-more-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 15px; border-radius: 999px;
+    font-size: 12.5px; color: var(--text2); background: var(--card);
+    border: 1px solid var(--line-2); box-shadow: var(--shadow-sm);
+  }
+  .load-more-btn .ic { width: 14px; height: 14px; color: var(--accent); }
+
+  /* 收藏星标 */
+  .star-badge {
+    position: absolute; top: -6px; display: inline-flex; align-items: center; justify-content: center;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--card); color: #E2A02E; box-shadow: var(--shadow-sm), 0 0 0 1px var(--line);
+    z-index: 1; pointer-events: none;
+  }
+  .star-badge .ic { width: 12px; height: 12px; }
+  .row.her .star-badge { right: -6px; }
+  .row.me .star-badge { left: -6px; }
+  .star-filter-btn { color: var(--text2); }
+  .star-filter-btn[aria-pressed="true"] { color: #D9921E; background: var(--accent-soft); }
+
+  /* 快捷模型切换弹窗 */
+  .model-pick-list { display: flex; flex-direction: column; gap: 7px; margin: 12px 0; max-height: 44vh; overflow-y: auto; }
+  .model-pick-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; padding: 10px 12px; border-radius: 13px; text-align: left;
+    background: var(--card); border: 1px solid var(--line); color: var(--text);
+  }
+  .model-pick-item.active { border-color: var(--accent); background: var(--accent-soft); }
+  .model-pick-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .model-pick-name { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .model-pick-raw { font-size: 11px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .model-pick-item .ic { width: 16px; height: 16px; color: var(--accent); flex-shrink: 0; }
+  .more-sub { margin-left: auto; max-width: 88px; font-size: 11px; color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 6px; }
   .sticker-msg {
     display: block; width: 128px; height: auto; max-height: 150px; object-fit: contain; cursor: pointer;
     filter: drop-shadow(0 4px 10px rgba(60, 36, 16, .14)); transition: transform .25s var(--spring);
@@ -455,6 +535,7 @@
   .file-card-ic .ic { width: 18px; height: 18px; }
   .file-card-ext { font-size: 9px; font-weight: 700; letter-spacing: .04em; line-height: 1; text-transform: uppercase; max-width: 34px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .file-card.is-pdf .file-card-ic { background: rgba(196, 62, 46, .12); color: var(--danger); border-color: rgba(196, 62, 46, .24); }
+  .file-card.is-xlsx .file-card-ic { background: color-mix(in srgb, var(--c1) 14%, transparent); color: var(--c1); border-color: color-mix(in srgb, var(--c1) 28%, transparent); }
   .file-card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .file-card-name {
     font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--text);
@@ -572,6 +653,7 @@
     display: grid; place-items: center; background: var(--accent-soft); color: var(--accent);
   }
   .pending-file.is-pdf .pending-file-ic { background: rgba(196, 62, 46, .12); color: var(--danger); }
+  .pending-file.is-xlsx .pending-file-ic { background: color-mix(in srgb, var(--c1) 14%, transparent); color: var(--c1); }
   .pending-file-ic .ic { width: 17px; height: 17px; }
   .pending-file-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .pending-file-name { font-size: 12.5px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1409,6 +1491,7 @@
           <div class="more-menu" id="moreMenu" role="menu" aria-label="更多功能" hidden>
             <button class="more-item" id="openSearchBtn" type="button" role="menuitem"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="d" cx="10.5" cy="10.5" r="6.6"/><circle cx="10.5" cy="10.5" r="6.6"/><path d="M15.4 15.4 20 20"/><path class="a" d="M7.6 9.1a3.3 3.3 0 0 1 2.4-2"/></svg>搜索聊天记录</button>
             <button class="more-item" id="openCalBtn" type="button" role="menuitem"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="d" x="3.5" y="5" width="17" height="15.5" rx="3.2"/><rect x="3.5" y="5" width="17" height="15.5" rx="3.2"/><path d="M8 3.2v3.6M16 3.2v3.6M3.5 9.8h17"/><path class="af" d="M12 18.1c-2.4-1.45-3.3-2.6-2.9-3.7.4-1.05 1.85-1.15 2.9-.1 1.05-1.05 2.5-.95 2.9.1.4 1.1-.5 2.25-2.9 3.7z"/></svg>日历与纪念日</button>
+            <button class="more-item" id="quickModelBtn" type="button" role="menuitem"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="af" d="M11 3.5c.55 4.1 2.75 6.3 6.85 6.85-4.1.55-6.3 2.75-6.85 6.85-.55-4.1-2.75-6.3-6.85-6.85 4.1-.55 6.3-2.75 6.85-6.85z"/><path class="af" style="opacity:.6" d="M18.4 15.2c.22 1.6 1.08 2.46 2.6 2.6-1.52.22-2.38 1.08-2.6 2.6-.2-1.52-1.06-2.38-2.6-2.6 1.54-.14 2.4-1 2.6-2.6z"/></svg><span>切换模型</span><small class="more-sub" id="moreModelSub"></small></button>
           </div>
         </span>
         <button class="icon-btn press" type="button" id="openSettingsBtn" aria-label="设置"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h8.3M16.7 6.5H20M4 12h2.3M10.7 12H20M4 17.5h10.3M18.7 17.5H20"/><circle class="d" cx="14.5" cy="6.5" r="2.2"/><circle cx="14.5" cy="6.5" r="2.2"/><circle class="d" cx="8.5" cy="12" r="2.2"/><circle class="a" cx="8.5" cy="12" r="2.2"/><circle class="d" cx="16.5" cy="17.5" r="2.2"/><circle cx="16.5" cy="17.5" r="2.2"/></svg></button>
@@ -1421,7 +1504,8 @@
     </button>
 
     <div class="search-bar" id="searchBar" hidden>
-      <div class="search-field"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="d" cx="10.5" cy="10.5" r="6.6"/><circle cx="10.5" cy="10.5" r="6.6"/><path d="M15.4 15.4 20 20"/><path class="a" d="M7.6 9.1a3.3 3.3 0 0 1 2.4-2"/></svg><input id="searchInput" type="search" placeholder="搜索聊天关键词…" autocomplete="off"></div>
+      <div class="search-field"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="d" cx="10.5" cy="10.5" r="6.6"/><circle cx="10.5" cy="10.5" r="6.6"/><path d="M15.4 15.4 20 20"/><path class="a" d="M7.6 9.1a3.3 3.3 0 0 1 2.4-2"/></svg><input id="searchInput" type="search" placeholder="搜索消息或文件内容…" autocomplete="off"></div>
+      <button class="icon-btn press star-filter-btn" id="searchStarBtn" type="button" aria-label="只看收藏" aria-pressed="false" title="只看收藏消息"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.8l2.5 5.1 5.6.8-4.05 3.95.95 5.6L12 16.6l-5 2.65.95-5.6L3.9 9.7l5.6-.8z"/></svg></button>
       <span class="search-cnt" id="searchCnt">0/0</span>
       <button class="icon-btn press" id="searchPrev" type="button" aria-label="上一条"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14.5l6-6 6 6"/></svg></button>
       <button class="icon-btn press" id="searchNext" type="button" aria-label="下一条"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
@@ -1471,7 +1555,7 @@
           <div class="composer-tools">
             <button class="icon-btn press" id="stkBtn" type="button" aria-label="表情" aria-expanded="false" aria-controls="stkPanel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M20 12.6V7.6A3.6 3.6 0 0 0 16.4 4H7.6A3.6 3.6 0 0 0 4 7.6v8.8A3.6 3.6 0 0 0 7.6 20h5z"/><path d="M12.6 20h-5A3.6 3.6 0 0 1 4 16.4V7.6A3.6 3.6 0 0 1 7.6 4h8.8A3.6 3.6 0 0 1 20 7.6v5"/><path d="M20 12.6 12.6 20"/><path class="a" d="M20 12.6h-3.3a4 4 0 0 0-4 4V20"/><path d="M9.2 9.4v.6M14.4 9.4v.6" style="stroke-width:2.3"/><path d="M8.9 13.3c.9.8 2 1.15 3.1 1"/></svg></button>
             <button class="icon-btn press" id="imgBtn" type="button" aria-label="选择图片" title="选择图片"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="d" x="3.5" y="4.5" width="17" height="15" rx="3.2"/><rect x="3.5" y="4.5" width="17" height="15" rx="3.2"/><circle class="af" cx="9" cy="9.6" r="1.65"/><path d="m4.4 17.3 4.4-4.2a1.5 1.5 0 0 1 2.1 0l1.9 1.9M11.6 15.3l2.9-2.9a1.5 1.5 0 0 1 2.1 0l3.4 3.4"/></svg></button>
-            <button class="icon-btn press" id="fileBtn" type="button" aria-label="上传文件" title="上传文件（文档/代码/PDF）"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M6.5 3.5h7.3l4.2 4.2v12.8h-11.5z"/><path d="M13.8 3.5H7.6A1.6 1.6 0 0 0 6 5.1v13.8a1.6 1.6 0 0 0 1.6 1.6h8.8a1.6 1.6 0 0 0 1.6-1.6V7.7z"/><path class="a" d="M13.8 3.5v4.2H18"/><path d="M9.2 12.2h5.6M9.2 15.6h3.8"/></svg></button>
+            <button class="icon-btn press" id="fileBtn" type="button" aria-label="上传文件" title="上传文件（文档/表格/代码/PDF）"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M6.5 3.5h7.3l4.2 4.2v12.8h-11.5z"/><path d="M13.8 3.5H7.6A1.6 1.6 0 0 0 6 5.1v13.8a1.6 1.6 0 0 0 1.6 1.6h8.8a1.6 1.6 0 0 0 1.6-1.6V7.7z"/><path class="a" d="M13.8 3.5v4.2H18"/><path d="M9.2 12.2h5.6M9.2 15.6h3.8"/></svg></button>
             <button class="icon-btn press web-btn" id="webBtn" type="button" aria-label="联网搜索" aria-pressed="false" title="联网搜索"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="d" cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="8.4"/><ellipse cx="12" cy="12" rx="3.9" ry="8.4"/><path d="M3.9 9.5h16.2M3.9 14.5h16.2"/><path class="a" d="M7.2 6.6a6.4 6.4 0 0 1 4.8-2"/></svg></button>
           </div>
           <button class="send-btn press empty" id="sendBtn" type="button" aria-label="发送">
@@ -1595,7 +1679,7 @@
                   <svg class="ic" id="eyeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
                 </button>
               </div>
-              <p class="ftip">只保存在本台设备的浏览器本地（localStorage），绝不会写入代码或上传仓库。</p>
+              <p class="ftip">只保存在本台设备的浏览器本地存储（IndexedDB），绝不会写入代码或上传仓库。</p>
             </div>
             <div class="field">
               <label class="flabel" for="cfgModel">模型</label>
@@ -1631,7 +1715,7 @@
                     <svg class="ic" id="searchEyeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
                   </button>
                 </div>
-                <p class="ftip" id="searchKeyTip">去 app.tavily.com 免费申请，每月 1000 次免费；密钥仅保存在本机浏览器 localStorage。</p>
+                <p class="ftip" id="searchKeyTip">去 app.tavily.com 免费申请，每月 1000 次免费；密钥仅保存在本机浏览器存储。</p>
               </div>
               <div class="field">
                 <label class="flabel" for="cfgSearchMax">单次检索条数</label>
@@ -1792,10 +1876,14 @@
             </div>
             <div class="field">
               <div class="btn-pair">
-                <button class="btn ghost press" id="exportBtn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path class="a" d="M4.5 16.5v1.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-1.5"/></svg>导出备份</button>
+                <button class="btn ghost press" id="exportBtn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path class="a" d="M4.5 16.5v1.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-1.5"/></svg>完整备份</button>
                 <button class="btn ghost press" id="importBtn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path class="a" d="M4.5 16.5v1.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-1.5"/></svg>导入备份</button>
               </div>
-              <p class="ftip">支持完整备份覆盖导入，也支持「记忆与预设扩展包」无损合入（保留原有聊天与密钥，并兼容旧版备份）。</p>
+              <div class="btn-pair" style="margin-top:8px">
+                <button class="btn ghost sm press" id="exportLightBtn" type="button">轻量备份（不含图/PDF）</button>
+                <button class="btn ghost sm press" id="pruneMediaBtn" type="button">清理旧图与 PDF 原件</button>
+              </div>
+              <p class="ftip">完整备份保留全部原图与附件；轻量备份跳过原图与 PDF 二进制，体积更小。导入同时支持覆盖导入与「记忆与预设扩展包」无损合入。</p>
             </div>
             <div class="field">
               <button class="btn ghost danger press block" id="clearBtn" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.5h15"/><path d="M9.5 6.5V5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 14.5 5v1.5"/><path class="d" d="M6.4 6.5l.9 12.1a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.9-12.1z"/><path d="M6.4 6.5l.9 12.1a2 2 0 0 0 2 1.9h5.4a2 2 0 0 0 2-1.9l.9-12.1"/><path d="M10.2 10.5v6M13.8 10.5v6"/></svg>清空聊天记录</button>
@@ -1831,6 +1919,22 @@
         <button class="btn ghost press" type="button" data-close="editMsgLayer">取消</button>
         <button class="btn ghost press" id="editMsgSaveOnly" type="button">仅保存</button>
         <button class="btn primary press" id="editMsgResend" type="button">保存重发</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 快捷切换模型弹窗 -->
+  <div class="layer confirm-layer" id="modelSwitchLayer" aria-hidden="true" inert>
+    <div class="mask" data-close="modelSwitchLayer"></div>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="modelSwitchTitle">
+      <h3 id="modelSwitchTitle" class="serif">切换对话模型</h3>
+      <div class="model-pick-list" id="modelPickList"></div>
+      <div class="pw" style="margin-bottom:14px">
+        <input id="quickModelInput" class="input" autocomplete="off" spellcheck="false" placeholder="或输入新模型名，如 anthropic/claude-sonnet-4-5">
+      </div>
+      <div class="btn-pair">
+        <button class="btn ghost press" type="button" data-close="modelSwitchLayer">取消</button>
+        <button class="btn primary press" id="quickModelApplyBtn" type="button">切换</button>
       </div>
     </div>
   </div>
@@ -2198,7 +2302,8 @@ function defaultState() {
       searchMax: 5,
       searchUrl: "",
       showCost: true,
-      showModelBadge: true
+      showModelBadge: true,
+      recentModels: []
     },
     msgs: [
       { id: "msg_1", role: "assistant", text: "灯已经亮好啦。这里是一间只存放在你本机浏览器里的安静小屋。", t: Date.now() - 60000 },
@@ -2304,6 +2409,16 @@ function migrateState(raw) {
   s.cfg.showModelBadge = s.cfg.showModelBadge === undefined ? true : !!s.cfg.showModelBadge;
   s.cfg.autoCompact = s.cfg.autoCompact === undefined ? true : !!s.cfg.autoCompact;
   if (typeof s.cfg.compactModel !== "string") s.cfg.compactModel = "";
+  const recRaw = Array.isArray(s.cfg.recentModels) ? s.cfg.recentModels : [];
+  const recOut = [];
+  const pushRec = m => {
+    const v = String(m || "").trim();
+    if (v && recOut.indexOf(v) < 0) recOut.push(v);
+  };
+  pushRec(s.cfg.model);
+  recRaw.forEach(pushRec);
+  if (s.cfg.compactModel) pushRec(s.cfg.compactModel);
+  s.cfg.recentModels = recOut.slice(0, 8);
 
   // Profile
   const p = (s.profile && typeof s.profile === "object") ? s.profile : {};
@@ -2854,25 +2969,183 @@ function segmentsOf(m) {
   return segs;
 }
 
-function highlightHtml(text, q) {
-  const esc = escapeHtml(text);
-  if (!q) return esc;
+function splitBubbleParts(raw) {
+  const s = String(raw || "");
+  if (!s.trim()) return [];
+  const lines = s.replace(/\r\n?/g, "\n").split("\n");
+  const out = [];
+  let cur = [];
+  let inFence = false;
+  const flush = () => {
+    const joined = cur.join("\n").trim();
+    if (joined) out.push(joined);
+    cur = [];
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    if (/^\s*```/.test(ln)) {
+      inFence = !inFence;
+      cur.push(ln);
+      continue;
+    }
+    if (inFence) { cur.push(ln); continue; }
+    if (ln.indexOf("|||") >= 0) {
+      const segs = ln.split(/\s*\|\|\|\s*/);
+      segs.forEach((seg, si) => {
+        if (si > 0) flush();
+        if (seg) cur.push(seg);
+      });
+      continue;
+    }
+    if (ln.trim() === "") { flush(); continue; }
+    cur.push(ln);
+  }
+  flush();
+  return out;
+}
+
+function formatInlineMd(rawText) {
+  const tokens = [];
+  const put = html => {
+    const idx = tokens.length;
+    tokens.push(html);
+    return "\u0000MD" + idx + "\u0000";
+  };
+  // 1. 行内代码先占位，避免里面内容被误解析
+  let s = String(rawText || "").replace(/`([^`\n]+)`/g, (_, code) =>
+    put('<code class="md-inline">' + escapeHtml(code) + "</code>")
+  );
+  // 2. Markdown 链接 [文本](https://...)
+  s = s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) => {
+    const safe = safeHttpUrl(url);
+    if (!safe) return escapeHtml(label);
+    return put('<a class="md-link" href="' + escapeHtml(safe) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label) + "</a>");
+  });
+  // 3. 剩余纯文本统一 HTML 转义（防 XSS）
+  s = escapeHtml(s);
+  // 4. 裸链接自动可点（去掉末尾中文/英文标点）
+  s = s.replace(/https?:\/\/[^\s<>"'\u0000]+/g, m => {
+    let url = m, tail = "";
+    const tm = url.match(/([.,;:!?)\]}，。！？；：、）》」】”’]+)$/);
+    if (tm) { tail = tm[1]; url = url.slice(0, -tail.length); }
+    const rawUrl = url.replace(/&amp;/g, "&");
+    const safe = safeHttpUrl(rawUrl);
+    if (!safe) return m;
+    return put('<a class="md-link" href="' + escapeHtml(safe) + '" target="_blank" rel="noopener noreferrer">' + url + "</a>") + tail;
+  });
+  // 5. 轻量强调：**加粗**、~~删除线~~、*斜体*
+  s = s.replace(/\*\*([^*\n]+?)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/~~([^~\n]+?)~~/g, "<del>$1</del>");
+  s = s.replace(/(^|[^\w*])\*([^\s*](?:[^*\n]*?[^\s*])?)\*(?!\*)/g, "$1<em>$2</em>");
+  // 6. 还原占位符
+  return s.replace(/\u0000MD(\d+)\u0000/g, (_, i) => tokens[+i] || "");
+}
+
+function renderMdBlocksHtml(text) {
+  const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+  const htmlParts = [];
+  let textLines = [];
+  let inCode = false, codeLang = "", codeLines = [];
+
+  const flushText = () => {
+    if (!textLines.length) return;
+    let buf = "";
+    for (let i = 0; i < textLines.length; i++) {
+      const ln = textLines[i];
+      const hm = ln.match(/^#{1,3}\s+(.+)$/);
+      const bqm = ln.match(/^>\s?(.*)$/);
+      const ulm = ln.match(/^[-*•]\s+(.+)$/);
+      const olm = ln.match(/^(\d+)\.\s+(.+)$/);
+      if (hm) {
+        if (buf) { htmlParts.push(buf); buf = ""; }
+        htmlParts.push('<div class="md-h">' + formatInlineMd(hm[1]) + "</div>");
+      } else if (bqm) {
+        if (buf) { htmlParts.push(buf); buf = ""; }
+        htmlParts.push('<div class="md-bq">' + formatInlineMd(bqm[1]) + "</div>");
+      } else if (ulm) {
+        if (buf) { htmlParts.push(buf); buf = ""; }
+        htmlParts.push('<div class="md-li"><span class="md-dot">•</span><span>' + formatInlineMd(ulm[1]) + "</span></div>");
+      } else if (olm) {
+        if (buf) { htmlParts.push(buf); buf = ""; }
+        htmlParts.push('<div class="md-li"><span class="md-num">' + olm[1] + '.</span><span>' + formatInlineMd(olm[2]) + "</span></div>");
+      } else {
+        buf += (buf ? "<br>" : "") + formatInlineMd(ln);
+      }
+    }
+    if (buf) htmlParts.push(buf);
+    textLines = [];
+  };
+
+  const flushCode = () => {
+    const lang = escapeHtml(codeLang || "代码");
+    const code = escapeHtml(codeLines.join("\n"));
+    htmlParts.push(
+      '<div class="md-codeblock"><div class="md-code-head"><span>' + lang
+      + '</span><button type="button" class="md-copy-btn" data-mdcopy="1">复制</button></div>'
+      + "<pre><code>" + code + "</code></pre></div>"
+    );
+    codeLines = []; codeLang = "";
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    const fm = ln.match(/^\s*```([^\s`]*)\s*$/);
+    if (fm) {
+      if (!inCode) { flushText(); inCode = true; codeLang = fm[1] || ""; }
+      else { flushCode(); inCode = false; }
+      continue;
+    }
+    if (inCode) codeLines.push(ln);
+    else textLines.push(ln);
+  }
+  if (inCode) flushCode();
+  flushText();
+  return htmlParts.join("");
+}
+
+function highlightElementText(root, q) {
+  if (!q || !root) return;
   const rq = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return esc.replace(new RegExp(rq, "gi"), m => "<mark>" + m + "</mark>");
+  const re = new RegExp(rq, "gi");
+  const nodes = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    if (n.parentElement && n.parentElement.closest(".md-copy-btn")) continue;
+    if (n.nodeValue && re.test(n.nodeValue)) { re.lastIndex = 0; nodes.push(n); }
+  }
+  nodes.forEach(tn => {
+    const val = tn.nodeValue;
+    const frag = document.createDocumentFragment();
+    let last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(val))) {
+      if (m.index > last) frag.appendChild(document.createTextNode(val.slice(last, m.index)));
+      const mk = document.createElement("mark");
+      mk.textContent = m[0];
+      frag.appendChild(mk);
+      last = m.index + m[0].length;
+    }
+    if (last < val.length) frag.appendChild(document.createTextNode(val.slice(last)));
+    tn.parentNode.replaceChild(frag, tn);
+  });
 }
 
 function renderSegment(seg, msgId, streaming) {
   if (seg.k === "file") {
     const f = seg.v;
     const isPdf = f.kind === "pdf";
-    const ext = (f.ext || fileExtOf(f.name) || (isPdf ? "pdf" : "txt")).slice(0, 5).toUpperCase();
+    const extRaw = (f.ext || fileExtOf(f.name) || (isPdf ? "pdf" : "txt")).toLowerCase();
+    const isXlsx = extRaw === "xlsx";
+    const ext = extRaw.slice(0, 5).toUpperCase();
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "file-card press" + (isPdf ? " is-pdf" : "");
+    btn.className = "file-card press" + (isPdf ? " is-pdf" : (isXlsx ? " is-xlsx" : ""));
     btn.dataset.msgid = msgId || "";
     btn.setAttribute("aria-label", "查看文件：" + (f.name || "文件"));
     const metaParts = [fmtBytes(f.size || 0)];
-    if (isPdf) metaParts.push("PDF 文档");
+    if (isPdf) metaParts.push(f.pruned || !f.data ? "PDF（原文件已清理）" : "PDF 文档");
+    else if (isXlsx) metaParts.push((f.chars || (f.text ? f.text.length : 0)) + " 字 · 表格");
     else if (f.chars || (f.text && f.text.length)) metaParts.push((f.chars || f.text.length) + " 字" + (f.truncated ? "（已截取）" : ""));
     else metaParts.push("文本文件");
     btn.innerHTML =
@@ -2890,8 +3163,12 @@ function renderSegment(seg, msgId, streaming) {
     const b = document.createElement("div");
     b.className = "bubble" + (streaming ? " streaming" : "");
     b.dataset.msgid = msgId || "";
-    if (searchQuery) b.innerHTML = highlightHtml(seg.v, searchQuery);
-    else b.textContent = seg.v;
+    if (streaming) {
+      b.textContent = seg.v;
+    } else {
+      b.innerHTML = renderMdBlocksHtml(seg.v);
+      if (searchQuery) highlightElementText(b, searchQuery);
+    }
     return b;
   }
   if (seg.k === "sticker") {
@@ -3067,7 +3344,7 @@ function appendMessage(m, animate, streaming) {
   const msgDay = m.t ? toDateStr(shParts(new Date(m.t)).y, shParts(new Date(m.t)).m, shParts(new Date(m.t)).d) : "";
   const parts = streaming
     ? [String(m.text || "")]
-    : String(m.text || "").split(/\s*\|\|\|\s*|\n{2,}/).map(s => s.trim()).filter(Boolean);
+    : splitBubbleParts(m.text || "");
   if (!parts.length) parts.push("");
 
   let lastRow = null;
@@ -3098,6 +3375,13 @@ function appendMessage(m, animate, streaming) {
       const fold = makeSourcesFold(m.sources);
       if (fold) stack.appendChild(fold);
     }
+    if (i === parts.length - 1 && m.star && !streaming) {
+      const sb = document.createElement("span");
+      sb.className = "star-badge";
+      sb.setAttribute("aria-label", "已收藏");
+      sb.innerHTML = ic("starFill");
+      stack.appendChild(sb);
+    }
     if (i === parts.length - 1 && m.react && !streaming) {
       stack.appendChild(makeReactBadge(m.react));
       row.classList.add("has-react");
@@ -3122,20 +3406,43 @@ function makeCompactMark(cnt) {
   return d;
 }
 
+const CHAT_PAGE_SIZE = 80;
+let chatRenderLimit = CHAT_PAGE_SIZE;
+
 function renderChat(keepScroll) {
   const box = $("#chatBox");
   const prevTop = box.scrollTop;
   box.innerHTML = "";
   typingEl = null; lastT = 0; lastRole = null;
-  box.appendChild(makeRoomCard());
+  const total = state.msgs.length;
+  const startIdx = Math.max(0, total - chatRenderLimit);
+  if (startIdx === 0) {
+    box.appendChild(makeRoomCard());
+  } else {
+    const wrap = document.createElement("div");
+    wrap.className = "load-more-wrap";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "load-more-btn press";
+    btn.id = "loadMoreBtn";
+    btn.innerHTML = ic("chevU") + "<span>展开更早消息（还有 " + startIdx + " 条）</span>";
+    btn.addEventListener("click", () => {
+      const oldH = box.scrollHeight, oldTop = box.scrollTop;
+      chatRenderLimit += CHAT_PAGE_SIZE;
+      renderChat(true);
+      box.scrollTop = oldTop + (box.scrollHeight - oldH);
+    });
+    wrap.appendChild(btn);
+    box.appendChild(wrap);
+  }
   const cIdx = (state.cfg && state.cfg.autoCompact && state.compact && state.compact.summary) ? compactAnchorIndex() : -1;
-  state.msgs.forEach((m, idx) => {
-    appendMessage(m, false, false);
+  for (let idx = startIdx; idx < total; idx++) {
+    appendMessage(state.msgs[idx], false, false);
     if (idx === cIdx) {
       insertIntoChat(makeCompactMark(state.compact.count || (idx + 1)));
       lastRole = null;
     }
-  });
+  }
   if (replyErrorText) { replyErrorEl = makeReplyError(replyErrorText); insertIntoChat(replyErrorEl); }
   if (keepScroll) box.scrollTop = prevTop;
   else scrollBottom(false);
@@ -3172,6 +3479,7 @@ function renderAll() {
   refreshTopAvatar();
   updateStatus();
   renderAnniStrip();
+  syncMoreModelSub();
   renderChat();
 }
 
@@ -3184,15 +3492,34 @@ function flashRow(row) {
   setTimeout(() => row.classList.remove("flash"), 1600);
 }
 
-/* ---------- 搜索 ---------- */
+/* ---------- 搜索（支持消息、文件内容与只看收藏） ---------- */
 let searchTimer = null;
+let searchStarOnly = false;
+function syncSearchStarUI() {
+  const b = $("#searchStarBtn");
+  if (!b) return;
+  b.setAttribute("aria-pressed", searchStarOnly ? "true" : "false");
+  b.innerHTML = ic(searchStarOnly ? "starFill" : "star");
+}
+function msgMatchesSearch(m, qLow) {
+  if (!m) return false;
+  if (searchStarOnly && !m.star) return false;
+  if (!qLow) return searchStarOnly ? !!m.star : false;
+  if (String(m.text || "").toLowerCase().indexOf(qLow) >= 0) return true;
+  if (m.file) {
+    if (String(m.file.name || "").toLowerCase().indexOf(qLow) >= 0) return true;
+    if (String(m.file.text || "").toLowerCase().indexOf(qLow) >= 0) return true;
+  }
+  return false;
+}
 function openSearch() {
   const bar = $("#searchBar");
   const wasOpen = !bar.hidden;
   bar.hidden = false;
   if (!wasOpen) navPush("search", () => closeSearch(true));
+  syncSearchStarUI();
   const cur = $("#searchInput").value.trim();
-  if (cur) runSearch();
+  if (cur || searchStarOnly) runSearch();
   else { searchQuery = ""; searchHits = []; searchIdx = -1; $("#searchCnt").textContent = "0/0"; }
   requestAnimationFrame(() => { const inp = $("#searchInput"); if (inp) inp.focus({ preventScroll: true }); });
 }
@@ -3203,7 +3530,8 @@ function closeSearch(fromPop) {
   const hadHighlight = !!searchQuery;
   bar.hidden = true;
   if (fromPop !== true) navPop("search");
-  searchQuery = ""; searchHits = []; searchIdx = -1;
+  searchQuery = ""; searchStarOnly = false; searchHits = []; searchIdx = -1;
+  syncSearchStarUI();
   $("#searchInput").value = "";
   $("#searchCnt").textContent = "0/0";
   if (hadHighlight) renderChat(true);
@@ -3217,14 +3545,34 @@ function runSearch() {
   const next = $("#searchInput").value.trim();
   const prev = searchQuery;
   searchQuery = next;
-  if (next || prev) renderChat(true);
   searchHits = []; searchIdx = -1;
-  if (!searchQuery) { $("#searchCnt").textContent = "0/0"; return; }
+  if (!searchQuery && !searchStarOnly) {
+    if (prev) renderChat(true);
+    $("#searchCnt").textContent = "0/0";
+    return;
+  }
   const q = searchQuery.toLowerCase();
+  const hitIds = new Set();
+  let earliest = -1;
+  for (let i = 0; i < state.msgs.length; i++) {
+    if (msgMatchesSearch(state.msgs[i], q)) {
+      if (earliest < 0) earliest = i;
+      hitIds.add(state.msgs[i].id);
+    }
+  }
+  if (earliest >= 0 && earliest < state.msgs.length - chatRenderLimit) {
+    chatRenderLimit = state.msgs.length - earliest + 10;
+    renderChat(true);
+  } else if (next || prev) {
+    renderChat(true);
+  }
+  const seenRowIds = new Set();
   document.querySelectorAll("#chatBox .row").forEach(row => {
-    const b = row.querySelector(".bubble");
-    const fn = row.querySelector(".file-card-name");
-    if ((b && b.textContent.toLowerCase().indexOf(q) >= 0) || (fn && fn.textContent.toLowerCase().indexOf(q) >= 0)) searchHits.push(row);
+    const mid = row.dataset.msgid;
+    if (mid && hitIds.has(mid) && !seenRowIds.has(mid)) {
+      seenRowIds.add(mid);
+      searchHits.push(row);
+    }
   });
   if (searchHits.length) {
     searchIdx = searchHits.length - 1;
@@ -3264,6 +3612,7 @@ function openMsgAction(msgId) {
   const items = [
     { act: "quote", label: "引用回复", icon: ICON.reply },
     { act: "copy", label: "复制文字", icon: ICON.copy },
+    { act: "star", label: m.star ? "取消收藏" : "收藏此条", icon: ic(m.star ? "starFill" : "star") },
     { act: "tomem", label: "存入记忆", icon: ICON.mem },
     { act: "edit", label: "编辑内容", icon: ICON.edit }
   ];
@@ -3330,6 +3679,10 @@ async function onMsgActionClick(act) {
     const txt = m.text || (m.file && m.file.text) || "";
     try { await navigator.clipboard.writeText(txt); showToast("已复制"); }
     catch (e) { showToast("复制失败，请手动选中"); }
+  } else if (act === "star") {
+    m.star = !m.star;
+    save(); renderChat(true);
+    showToast(m.star ? "已收藏这条消息" : "已取消收藏");
   } else if (act === "tomem") {
     openDrawer("memories");
     setTimeout(() => openSheet({
@@ -3516,24 +3869,34 @@ function openFilePreview(f) {
   if (!f) return;
   previewingFile = f;
   const isPdf = f.kind === "pdf";
+  const isXlsx = (f.ext || fileExtOf(f.name)) === "xlsx";
+  const pdfPruned = isPdf && (f.pruned || !f.data);
   $("#filePvTitle").textContent = f.name || "文件预览";
   const meta = [fmtBytes(f.size || 0)];
-  if (isPdf) meta.push("PDF 文档");
+  if (isPdf) meta.push(pdfPruned ? "PDF（原文件已清理）" : "PDF 文档");
   else {
     const cnt = f.chars || (f.text ? f.text.length : 0);
-    meta.push(cnt + " 字" + (f.truncated ? ("（原文 " + (f.origChars || cnt) + " 字，已截取前 " + cnt + " 字）") : ""));
+    meta.push(cnt + " 字" + (isXlsx ? " · 表格" : "") + (f.truncated ? ("（原文 " + (f.origChars || cnt) + " 字，已截取前 " + cnt + " 字）") : ""));
   }
   $("#filePvMeta").textContent = meta.join(" · ");
   const bodyEl = $("#filePvBody"), pdfNote = $("#filePvPdfNote"), actBtn = $("#filePvActBtn");
   if (isPdf) {
     bodyEl.hidden = true; bodyEl.textContent = "";
     pdfNote.hidden = false;
-    actBtn.textContent = "打开 / 保存 PDF";
+    if (pdfPruned) {
+      pdfNote.textContent = "这份 PDF 的原文件数据已从本机清理（或来自轻量备份），聊天记录与其余文字内容仍完整保留。";
+      actBtn.hidden = true;
+    } else {
+      pdfNote.textContent = "这份 PDF 会以原生文档格式直接发给模型阅读。你可以点击下方按钮在本机打开或保存原文件。";
+      actBtn.hidden = false;
+      actBtn.textContent = "打开 / 保存 PDF";
+    }
   } else {
     pdfNote.hidden = true;
     bodyEl.textContent = f.text || "（文件内容为空）";
     bodyEl.hidden = false;
     bodyEl.scrollTop = 0;
+    actBtn.hidden = false;
     actBtn.textContent = "复制全文";
   }
   openLayer("filePreviewLayer");
@@ -3602,11 +3965,13 @@ function renderPending() {
   if (hasFile) {
     const f = pendingFile;
     const isPdf = f.kind === "pdf";
+    const isXlsx = (f.ext || fileExtOf(f.name)) === "xlsx";
     fileBox.classList.toggle("is-pdf", isPdf);
+    fileBox.classList.toggle("is-xlsx", isXlsx);
     $("#pendingFileName").textContent = f.name;
     const meta = [fmtBytes(f.size || 0)];
     if (isPdf) meta.push("PDF 文档");
-    else meta.push((f.chars || (f.text ? f.text.length : 0)) + " 字" + (f.truncated ? " · 已截取前 4 万字" : ""));
+    else meta.push((f.chars || (f.text ? f.text.length : 0)) + " 字" + (isXlsx ? " · 表格" : "") + (f.truncated ? " · 已截取前 4 万字" : ""));
     $("#pendingFileMeta").textContent = meta.join(" · ");
     fileBox.hidden = false;
   } else {
@@ -3621,12 +3986,13 @@ function renderPending() {
 function clearPendingImg() { pendingImg = null; renderPending(); updateSendState(); }
 function clearPendingFile() { pendingFile = null; renderPending(); updateSendState(); }
 
-/* ---------- 本地文件解析（文本 / 代码 / Word .docx / PDF） ---------- */
+/* ---------- 本地文件解析（文本 / 代码 / Word .docx / Excel .xlsx / PDF） ---------- */
 const FILE_TEXT_MAX_BYTES = 2 * 1024 * 1024;
 const FILE_BIN_MAX_BYTES = 5 * 1024 * 1024;
 const FILE_TEXT_MAX_CHARS = 40000;
+const ZIP_ENTRY_MAX_UNCOMP = 25 * 1024 * 1024;
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "webp", "gif", "bmp", "avif"]);
-const LEGACY_OFFICE_EXTS = new Set(["doc", "xls", "xlsx", "ppt", "pptx"]);
+const LEGACY_OFFICE_EXTS = new Set(["doc", "xls", "ppt", "pptx"]);
 const BINARY_EXTS = new Set([
   "zip", "rar", "7z", "tar", "gz", "bz2", "xz",
   "mp3", "wav", "m4a", "ogg", "flac", "aac",
@@ -3662,11 +4028,58 @@ function decodeTextBytes(buf) {
 }
 async function inflateRawBytes(u8) {
   if (typeof DecompressionStream === "undefined") {
-    throw new Error("当前浏览器暂不支持直接解析 .docx（可另存为 PDF 或 TXT）");
+    throw new Error("当前浏览器暂不支持直接解析 .docx / .xlsx（可另存为 PDF 或 CSV/TXT）");
   }
   const ds = new DecompressionStream("deflate-raw");
   const stream = new Blob([u8]).stream().pipeThrough(ds);
   return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function readZipEntries(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const dv = new DataView(arrayBuffer);
+  const minEocd = Math.max(0, bytes.length - 65557);
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= minEocd; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("这不是有效的压缩文档");
+  const totalEntries = dv.getUint16(eocd + 10, true);
+  const cdOffset = dv.getUint32(eocd + 16, true);
+  const utf8 = new TextDecoder("utf-8");
+  const map = new Map();
+  let p = cdOffset;
+  for (let i = 0; i < totalEntries && p + 46 <= bytes.length; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true);
+    const compSize = dv.getUint32(p + 20, true);
+    const uncompSize = dv.getUint32(p + 24, true);
+    const nameLen = dv.getUint16(p + 28, true);
+    const extraLen = dv.getUint16(p + 30, true);
+    const commentLen = dv.getUint16(p + 32, true);
+    const localOff = dv.getUint32(p + 42, true);
+    const rawName = utf8.decode(bytes.subarray(p + 46, p + 46 + nameLen));
+    const key = rawName.replace(/\\/g, "/").replace(/^\/+/, "").toLowerCase();
+    map.set(key, { name: rawName, method: method, compSize: compSize, uncompSize: uncompSize, localOff: localOff });
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  async function readEntry(key) {
+    const k = String(key || "").replace(/\\/g, "/").replace(/^\/+/, "").toLowerCase();
+    const ent = map.get(k);
+    if (!ent) return null;
+    if (ent.uncompSize > ZIP_ENTRY_MAX_UNCOMP) throw new Error("文档内部单节过大，无法直接解析");
+    const lo = ent.localOff;
+    if (lo + 30 > bytes.length || dv.getUint32(lo, true) !== 0x04034b50) {
+      throw new Error("压缩文档结构异常");
+    }
+    const lNameLen = dv.getUint16(lo + 26, true);
+    const lExtraLen = dv.getUint16(lo + 28, true);
+    const dataStart = lo + 30 + lNameLen + lExtraLen;
+    const compBytes = bytes.subarray(dataStart, dataStart + ent.compSize);
+    if (ent.method === 0) return compBytes;
+    if (ent.method === 8) return await inflateRawBytes(compBytes);
+    throw new Error("不支持的文档压缩方式");
+  }
+  return { map: map, readEntry: readEntry };
 }
 function readWordParagraph(pEl) {
   let out = "";
@@ -3685,49 +4098,11 @@ function readWordParagraph(pEl) {
   return out;
 }
 async function extractDocxText(arrayBuffer) {
-  const bytes = new Uint8Array(arrayBuffer);
-  const dv = new DataView(arrayBuffer);
-  const minEocd = Math.max(0, bytes.length - 65557);
-  let eocd = -1;
-  for (let i = bytes.length - 22; i >= minEocd; i--) {
-    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-  }
-  if (eocd < 0) throw new Error("这不是有效的 .docx 文件");
-  const totalEntries = dv.getUint16(eocd + 10, true);
-  const cdOffset = dv.getUint32(eocd + 16, true);
-  const utf8 = new TextDecoder("utf-8");
-  let p = cdOffset;
-  let targetEntry = null;
-  for (let i = 0; i < totalEntries && p + 46 <= bytes.length; i++) {
-    if (dv.getUint32(p, true) !== 0x02014b50) break;
-    const method = dv.getUint16(p + 10, true);
-    const compSize = dv.getUint32(p + 20, true);
-    const nameLen = dv.getUint16(p + 28, true);
-    const extraLen = dv.getUint16(p + 30, true);
-    const commentLen = dv.getUint16(p + 32, true);
-    const localOff = dv.getUint32(p + 42, true);
-    const name = utf8.decode(bytes.subarray(p + 46, p + 46 + nameLen));
-    if (name.toLowerCase() === "word/document.xml") {
-      targetEntry = { method: method, compSize: compSize, localOff: localOff };
-      break;
-    }
-    p += 46 + nameLen + extraLen + commentLen;
-  }
-  if (!targetEntry) throw new Error("未找到 Word 正文内容");
-  const lo = targetEntry.localOff;
-  if (lo + 30 > bytes.length || dv.getUint32(lo, true) !== 0x04034b50) {
-    throw new Error("Word 压缩结构异常");
-  }
-  const lNameLen = dv.getUint16(lo + 26, true);
-  const lExtraLen = dv.getUint16(lo + 28, true);
-  const dataStart = lo + 30 + lNameLen + lExtraLen;
-  const compBytes = bytes.subarray(dataStart, dataStart + targetEntry.compSize);
-  let xmlBytes;
-  if (targetEntry.method === 0) xmlBytes = compBytes;
-  else if (targetEntry.method === 8) xmlBytes = await inflateRawBytes(compBytes);
-  else throw new Error("不支持的 Word 压缩方式");
-
-  const xmlStr = utf8.decode(xmlBytes);
+  let zip;
+  try { zip = readZipEntries(arrayBuffer); } catch (e) { throw new Error("这不是有效的 .docx 文件"); }
+  const xmlBytes = await zip.readEntry("word/document.xml");
+  if (!xmlBytes) throw new Error("未找到 Word 正文内容");
+  const xmlStr = new TextDecoder("utf-8").decode(xmlBytes);
   const doc = new DOMParser().parseFromString(xmlStr, "application/xml");
   if (doc.getElementsByTagName("parsererror").length) throw new Error("Word 正文 XML 解析失败");
   const lines = [];
@@ -3771,6 +4146,159 @@ async function extractDocxText(arrayBuffer) {
   }
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
+function colLettersToIdx(ref) {
+  const m = String(ref || "").match(/^([A-Za-z]+)/);
+  if (!m) return -1;
+  const letters = m[1].toUpperCase();
+  let n = 0;
+  for (let i = 0; i < letters.length; i++) n = n * 26 + (letters.charCodeAt(i) - 64);
+  return n - 1;
+}
+function readXlsxTextNode(el) {
+  let out = "";
+  const walk = node => {
+    if (!node) return;
+    const ln = node.localName;
+    if (ln === "rPh" || ln === "phoneticPr") return;
+    if (ln === "t") { out += node.textContent || ""; return; }
+    for (let c = node.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 1) walk(c);
+    }
+  };
+  walk(el);
+  return out;
+}
+function resolveXlsxTarget(target) {
+  let t = String(target || "").replace(/\\/g, "/").trim();
+  if (!t) return "";
+  if (t.startsWith("/")) return t.replace(/^\/+/, "").toLowerCase();
+  const base = ["xl"];
+  t.split("/").forEach(seg => {
+    if (!seg || seg === ".") return;
+    if (seg === "..") { if (base.length) base.pop(); }
+    else base.push(seg);
+  });
+  return base.join("/").toLowerCase();
+}
+async function extractXlsxText(arrayBuffer) {
+  let zip;
+  try { zip = readZipEntries(arrayBuffer); } catch (e) { throw new Error("这不是有效的 .xlsx 文件"); }
+  const utf8 = new TextDecoder("utf-8");
+  const parseXml = bytes => {
+    if (!bytes) return null;
+    const doc = new DOMParser().parseFromString(utf8.decode(bytes), "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) return null;
+    return doc;
+  };
+  // 1. 共享字符串表（跳过注音 rPh）
+  const sharedStrings = [];
+  const sstDoc = parseXml(await zip.readEntry("xl/sharedstrings.xml"));
+  if (sstDoc) {
+    const all = sstDoc.getElementsByTagName("*");
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].localName === "si") sharedStrings.push(readXlsxTextNode(all[i]));
+    }
+  }
+  // 2. 工作表名称与路径映射
+  const relMap = new Map();
+  const relsDoc = parseXml(await zip.readEntry("xl/_rels/workbook.xml.rels"));
+  if (relsDoc) {
+    const all = relsDoc.getElementsByTagName("*");
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].localName !== "Relationship") continue;
+      const id = all[i].getAttribute("Id");
+      const target = all[i].getAttribute("Target");
+      if (id && target) relMap.set(id, resolveXlsxTarget(target));
+    }
+  }
+  let sheets = [];
+  const wbDoc = parseXml(await zip.readEntry("xl/workbook.xml"));
+  if (wbDoc) {
+    const all = wbDoc.getElementsByTagName("*");
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].localName !== "sheet") continue;
+      const name = all[i].getAttribute("name") || ("Sheet" + (sheets.length + 1));
+      const rid = all[i].getAttribute("r:id")
+        || (all[i].getAttributeNS && all[i].getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id"))
+        || all[i].getAttribute("id") || "";
+      const path = (rid && relMap.get(rid)) || ("xl/worksheets/sheet" + (sheets.length + 1) + ".xml");
+      if (zip.map.has(path)) sheets.push({ name: name, path: path });
+    }
+  }
+  if (!sheets.length) {
+    const fallback = Array.from(zip.map.keys())
+      .filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k))
+      .sort((a, b) => {
+        const na = parseInt(a.match(/sheet(\d+)/)[1], 10);
+        const nb = parseInt(b.match(/sheet(\d+)/)[1], 10);
+        return na - nb;
+      });
+    sheets = fallback.map((path, idx) => ({ name: "Sheet" + (idx + 1), path: path }));
+  }
+  if (!sheets.length) throw new Error("未找到 Excel 工作表内容");
+
+  const MAX_SHEETS = 10, MAX_ROWS = 2000, MAX_COLS = 80;
+  const blocks = [];
+  let totalSheetsOmitted = 0;
+  if (sheets.length > MAX_SHEETS) {
+    totalSheetsOmitted = sheets.length - MAX_SHEETS;
+    sheets = sheets.slice(0, MAX_SHEETS);
+  }
+  for (let si = 0; si < sheets.length; si++) {
+    const sh = sheets[si];
+    const sDoc = parseXml(await zip.readEntry(sh.path));
+    if (!sDoc) continue;
+    const rowsOut = [];
+    let rowCount = 0, rowsTruncated = false;
+    const all = sDoc.getElementsByTagName("*");
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].localName !== "row") continue;
+      rowCount++;
+      if (rowCount > MAX_ROWS) { rowsTruncated = true; break; }
+      const cells = [];
+      let curCol = 0;
+      for (let c = all[i].firstChild; c; c = c.nextSibling) {
+        if (c.nodeType !== 1 || c.localName !== "c") continue;
+        const ref = c.getAttribute("r");
+        const ci = ref ? colLettersToIdx(ref) : curCol;
+        const colIdx = ci >= 0 ? ci : curCol;
+        curCol = colIdx + 1;
+        if (colIdx >= MAX_COLS) continue;
+        const t = c.getAttribute("t") || "";
+        let val = "";
+        if (t === "inlineStr") {
+          for (let ch = c.firstChild; ch; ch = ch.nextSibling) {
+            if (ch.nodeType === 1 && ch.localName === "is") { val = readXlsxTextNode(ch); break; }
+          }
+        } else {
+          let vText = "";
+          for (let ch = c.firstChild; ch; ch = ch.nextSibling) {
+            if (ch.nodeType === 1 && ch.localName === "v") { vText = ch.textContent || ""; break; }
+          }
+          if (t === "s") {
+            const idx = parseInt(vText, 10);
+            val = (idx >= 0 && idx < sharedStrings.length) ? sharedStrings[idx] : "";
+          } else if (t === "b") {
+            val = vText === "1" ? "TRUE" : (vText === "0" ? "FALSE" : vText);
+          } else {
+            val = vText;
+          }
+        }
+        val = String(val || "").replace(/[\r\n]+/g, " ").trim();
+        while (cells.length < colIdx) cells.push("");
+        cells[colIdx] = val;
+      }
+      while (cells.length && !cells[cells.length - 1]) cells.pop();
+      if (cells.some(Boolean)) rowsOut.push(cells.join(" | "));
+    }
+    if (!rowsOut.length) continue;
+    const head = (sheets.length > 1 || sh.name) ? ("=== 工作表：" + sh.name + " ===\n") : "";
+    const tail = rowsTruncated ? ("\n…（该表超过 " + MAX_ROWS + " 行，已省略其余行）") : "";
+    blocks.push(head + rowsOut.join("\n") + tail);
+  }
+  if (totalSheetsOmitted > 0) blocks.push("…（另有 " + totalSheetsOmitted + " 个工作表未展开）");
+  return blocks.join("\n\n").trim();
+}
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
@@ -3785,9 +4313,9 @@ async function readSelectedFile(file) {
   const ext = fileExtOf(name);
   const mime = String(file.type || "").toLowerCase();
 
-  // 如果选了图片，自动走图片压缩通道
+  // 如果选了图片，自动走高清压缩通道（1024px）
   if (mime.startsWith("image/") || IMAGE_EXTS.has(ext)) {
-    compressImg(file, 512, url => {
+    compressImg(file, 1024, url => {
       pendingImg = url; renderPending(); updateSendState();
       showToast("已作为图片加入待发送");
     });
@@ -3795,11 +4323,11 @@ async function readSelectedFile(file) {
   }
   if (!file.size) { showToast("这个文件是空的，没有内容"); return; }
   if (LEGACY_OFFICE_EXTS.has(ext)) {
-    showToast("暂不支持 ." + ext + "，可另存为 .docx、.pdf 或 .csv/.txt 后发送");
+    showToast("暂不支持 ." + ext + "，可另存为 .docx、.xlsx、.pdf 或 .csv/.txt 后发送");
     return;
   }
   if (BINARY_EXTS.has(ext)) {
-    showToast("暂不支持这种二进制文件（支持 txt/md/代码/csv/json、docx 和 pdf）");
+    showToast("暂不支持这种二进制文件（支持 txt/md/代码/csv/json、docx、xlsx 和 pdf）");
     return;
   }
 
@@ -3851,6 +4379,33 @@ async function readSelectedFile(file) {
     return;
   }
 
+  // Excel .xlsx 本地纯 JS 解析
+  if (ext === "xlsx" || mime === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
+    if (file.size > FILE_BIN_MAX_BYTES) {
+      showToast("Excel 表格不能超过 5 MB（当前 " + fmtBytes(file.size) + "）");
+      return;
+    }
+    try {
+      const buf = await file.arrayBuffer();
+      const raw = await extractXlsxText(buf);
+      if (!raw) {
+        showToast("这份 Excel 表格里没有可提取的单元格内容");
+        return;
+      }
+      const truncated = raw.length > FILE_TEXT_MAX_CHARS;
+      const text = truncated ? raw.slice(0, FILE_TEXT_MAX_CHARS) : raw;
+      pendingFile = {
+        name: name, size: file.size, ext: "xlsx", kind: "text",
+        text: text, chars: text.length, origChars: raw.length, truncated: truncated
+      };
+      renderPending(); updateSendState();
+      showToast(truncated ? ("已读取表格（较长，已截取前 4 万字）") : ("已读取表格：" + name));
+    } catch (e) {
+      showToast("Excel 解析失败：" + ((e && e.message) || "格式异常"));
+    }
+    return;
+  }
+
   // 文本 / 代码 / 配置 / CSV / Markdown 等
   if (file.size > FILE_TEXT_MAX_BYTES) {
     showToast("文本 / 代码文件不能超过 2 MB（当前 " + fmtBytes(file.size) + "）");
@@ -3860,7 +4415,7 @@ async function readSelectedFile(file) {
     const buf = await file.arrayBuffer();
     const decoded = decodeTextBytes(buf);
     if (decoded === null) {
-      showToast("这个文件看起来不是纯文本（支持 txt/md/代码/csv/json、docx 和 pdf）");
+      showToast("这个文件看起来不是纯文本（支持 txt/md/代码/csv/json、docx、xlsx 和 pdf）");
       return;
     }
     const raw = decoded.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
@@ -3958,7 +4513,7 @@ function compressImg(file, maxSide, cb) {
         const ctx = cv.getContext("2d");
         ctx.fillStyle = "#FFFDF8"; ctx.fillRect(0, 0, cv.width, cv.height);
         ctx.drawImage(img, 0, 0, cv.width, cv.height);
-        cb(cv.toDataURL("image/jpeg", 0.72));
+        cb(cv.toDataURL("image/jpeg", maxSide >= 800 ? 0.78 : 0.72));
       } catch (err) { showToast("图片压缩失败"); }
     };
     img.onerror = () => showToast("图片无法解码");
@@ -4747,6 +5302,11 @@ async function onCalBodyClick(e) {
     const targetDay = jump.dataset.jumpday;
     closeLayer("calPage");
     setTimeout(() => {
+      const idx = state.msgs.findIndex(m => m && m.t && dayOfTs(m.t) === targetDay);
+      if (idx >= 0 && idx < state.msgs.length - chatRenderLimit) {
+        chatRenderLimit = state.msgs.length - idx + 10;
+        renderChat(true);
+      }
       const row = document.querySelector(`#chatBox .row[data-day="${targetDay}"]`);
       if (row) flashRow(row);
       else showToast("未在当前聊天区找到该日消息");
@@ -4825,11 +5385,11 @@ function syncSearchSettingsUI() {
   if (p === "bocha") {
     $("#searchKeyLabel").textContent = "博查 API Key";
     $("#cfgSearchKey").placeholder = "sk-...";
-    $("#searchKeyTip").textContent = "去 open.bochaai.com 申请，国内直连无需代理；密钥仅保存在本机浏览器 localStorage。";
+    $("#searchKeyTip").textContent = "去 open.bochaai.com 申请，国内直连无需代理；密钥仅保存在本机浏览器存储。";
   } else {
     $("#searchKeyLabel").textContent = "Tavily API Key";
     $("#cfgSearchKey").placeholder = "tvly-...";
-    $("#searchKeyTip").textContent = "去 app.tavily.com 免费申请，每月 1000 次免费；密钥仅保存在本机浏览器 localStorage。";
+    $("#searchKeyTip").textContent = "去 app.tavily.com 免费申请，每月 1000 次免费；密钥仅保存在本机浏览器存储。";
   }
 }
 
@@ -4936,6 +5496,8 @@ function saveSettings() {
   }
   compactCooldownUntil = 0;
   modelsCatalog = null; modelsCatalogTs = 0;
+  recordRecentModel(state.cfg.model, false);
+  if (state.cfg.compactModel) recordRecentModel(state.cfg.compactModel, true);
   state.avatar = pendingHer || DEFAULT_AVATAR_PATH;
   state.myAvatar = pendingMine || "";
   if (!save()) return;
@@ -4991,29 +5553,76 @@ async function testConnection() {
   }
 }
 
-/* ---------- 导出 / 导入 / 清空 ---------- */
-function backupFileName() {
+/* ---------- 导出 / 导入 / 清理 / 清空 ---------- */
+function backupFileName(lightOnly) {
   const p = shParts(new Date());
   const z = n => String(n).padStart(2, "0");
-  return "小屋备份_" + p.y + z(p.m) + z(p.d) + "_" + z(p.h) + p.min + ".json";
+  return (lightOnly ? "小屋轻量备份_" : "小屋备份_") + p.y + z(p.m) + z(p.d) + "_" + z(p.h) + p.min + ".json";
 }
-async function exportBackup() {
+async function exportBackup(lightOnly) {
+  const isLight = lightOnly === true;
   const withKey = await askConfirm({
-    title: "备份要带上密钥吗？",
-    msg: "带上的话，换设备导入后不用重新填密钥；但备份文件里会有明文密钥，别发给别人。",
+    title: isLight ? "轻量备份要带上密钥吗？" : "备份要带上密钥吗？",
+    msg: (isLight
+      ? "轻量备份会跳过聊天原图和 PDF 二进制数据（文字、Word/Excel 提取正文、长期记忆和设置都会完整保留），文件更小方便随手存。\n"
+      : "") + "带上的话，换设备导入后不用重新填密钥；但备份文件里会有明文密钥，别发给别人。",
     ok: "带上密钥", cancel: "不带"
   });
   if (withKey == null) return;
   const data = JSON.parse(JSON.stringify(state));
   delete data._savedAt;
   if (!withKey && data.cfg) { data.cfg.key = ""; data.cfg.searchKey = ""; }
-  const payload = { app: "xiaoKePhone", version: 2, exportedAt: new Date().toISOString(), data: data };
+  if (isLight && Array.isArray(data.msgs)) {
+    data.msgs.forEach(m => {
+      if (!m) return;
+      if (m.img) m.img = null;
+      if (m.file && m.file.data) {
+        delete m.file.data;
+        m.file.pruned = true;
+      }
+    });
+  }
+  const payload = { app: "xiaoKePhone", version: 2, light: isLight, exportedAt: new Date().toISOString(), data: data };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = backupFileName();
+  a.href = URL.createObjectURL(blob); a.download = backupFileName(isLight);
   document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-  showToast(withKey ? "备份已导出（含密钥）" : "备份已导出（不含密钥）");
+  const label = isLight ? "轻量备份已导出" : "完整备份已导出";
+  showToast(label + (withKey ? "（含密钥）" : "（不含密钥）"));
+}
+async function pruneOldMedia() {
+  let imgCnt = 0, pdfCnt = 0, freedBytes = 0;
+  (state.msgs || []).forEach(m => {
+    if (!m) return;
+    if (m.img) { imgCnt++; freedBytes += String(m.img).length; }
+    if (m.file && m.file.data) { pdfCnt++; freedBytes += String(m.file.data).length; }
+  });
+  if (!imgCnt && !pdfCnt) {
+    showToast("当前没有可清理的旧图或 PDF 原件");
+    return;
+  }
+  const bits = [];
+  if (imgCnt) bits.push(imgCnt + " 张聊天图片");
+  if (pdfCnt) bits.push(pdfCnt + " 份 PDF 原文件");
+  const ok = await askConfirm({
+    title: "清理旧图与 PDF 原件？",
+    msg: "将移除 " + bits.join("、") + "（约释放 " + fmtBytes(freedBytes) + " 空间）。\n所有文字记录、Word/Excel/代码提取正文、长期记忆、头像与设置都会原样保留。",
+    ok: "开始清理", danger: true
+  });
+  if (!ok) return;
+  state.msgs.forEach(m => {
+    if (!m) return;
+    if (m.img) m.img = null;
+    if (m.file && m.file.data) {
+      delete m.file.data;
+      m.file.pruned = true;
+    }
+  });
+  save();
+  updateStorageUI();
+  renderChat(true);
+  showToast("已清理 " + bits.join("、") + "（约释放 " + fmtBytes(freedBytes) + "）");
 }
 async function importBackup(file) {
   let obj;
@@ -5112,12 +5721,13 @@ async function importBackup(file) {
   if (!state.cfg.url) state.cfg.url = keepUrl;
   if (!state.cfg.searchKey) state.cfg.searchKey = keepSearchKey;
   if (!state.cfg.searchUrl) state.cfg.searchUrl = keepSearchUrl;
+  chatRenderLimit = CHAT_PAGE_SIZE;
   save(); closeLayer("settings"); renderAll(); showToast("备份已导入");
 }
 async function clearChat() {
   const ok = await askConfirm({ title: "清空聊天记录？", msg: "长期记忆库、纪念日、书单、备忘、头像和设置都会保留。清空后找不回来，建议先导出备份。", ok: "清空", danger: true });
   if (!ok) return;
-  state.msgs = []; state.compact = defaultCompact(); save(); closeLayer("settings"); renderChat(); showToast("聊天记录已清空");
+  state.msgs = []; state.compact = defaultCompact(); chatRenderLimit = CHAT_PAGE_SIZE; save(); closeLayer("settings"); renderChat(); showToast("聊天记录已清空");
 }
 
 /* ---------- 系统提示词与双协议流式接口 ---------- */
@@ -6021,7 +6631,9 @@ let activeAbort = null;
 async function pushUserAndReply(text, img, sticker, quote, file) {
   if (sending) return;
   const userMsg = { id: uid(), role: "user", text: text || "", img: img || null, file: file || null, sticker: sticker || null, quote: quote || null, t: Date.now() };
-  state.msgs.push(userMsg); save();
+  state.msgs.push(userMsg);
+  if (chatRenderLimit < state.msgs.length) chatRenderLimit++;
+  save();
   appendMessage(userMsg, true, false);
   scrollBottom(true);
   await triggerReply();
@@ -6160,7 +6772,7 @@ async function triggerReply() {
       const wasNear = nearBottom();
       showTyping(false);
       dropStreamRows();
-      const parts = String(replyText || accumulated).split(/\s*\|\|\|\s*|\n{2,}/).map(s => s.trim()).filter(Boolean);
+      const parts = splitBubbleParts(replyText || accumulated);
       if (!parts.length) parts.push("……");
       const added = [];
       parts.forEach((pt, idx) => {
@@ -6168,6 +6780,7 @@ async function triggerReply() {
         if (idx === parts.length - 1 && searchSources.length) m.sources = searchSources.slice();
         if (idx === parts.length - 1 && turnUsage) m.usage = usageRecord(turnUsage, turnModel);
         state.msgs.push(m);
+        if (chatRenderLimit < state.msgs.length) chatRenderLimit++;
         added.push(m);
       });
       save();
@@ -6177,7 +6790,7 @@ async function triggerReply() {
       celebrateIfSweet(replyText || accumulated);
     } else {
       replyText = await callLLMRaw(sysRule, recent, llmOpt);
-      const parts = String(replyText).split(/\s*\|\|\|\s*|\n{2,}/).map(s => s.trim()).filter(Boolean);
+      const parts = splitBubbleParts(replyText);
       if (!parts.length) parts.push("……");
       for (let i = 0; i < parts.length; i++) {
         if (i > 0) { showTyping(true); await sleep(380 + Math.random() * 320); }
@@ -6185,7 +6798,9 @@ async function triggerReply() {
         const m = { id: uid(), role: "assistant", text: parts[i], model: turnModel, t: Date.now() };
         if (i === parts.length - 1 && searchSources.length) m.sources = searchSources.slice();
         if (i === parts.length - 1 && turnUsage) m.usage = usageRecord(turnUsage, turnModel);
-        state.msgs.push(m); save(); appendMessage(m, true, false); scrollBottom(true);
+        state.msgs.push(m);
+        if (chatRenderLimit < state.msgs.length) chatRenderLimit++;
+        save(); appendMessage(m, true, false); scrollBottom(true);
       }
       settleUsageCost(state.msgs[state.msgs.length - 1], "chat");
       celebrateIfSweet(replyText);
@@ -6196,12 +6811,13 @@ async function triggerReply() {
     dropStreamRows();
     if (err && err.name === "AbortError") {
       if (accumulated.trim()) {
-        const pts = accumulated.split(/\s*\|\|\|\s*|\n{2,}/).map(s => s.trim()).filter(Boolean);
+        const pts = splitBubbleParts(accumulated);
         const added = [];
         pts.forEach((pt, idx) => {
           const m = { id: uid(), role: "assistant", text: pt, model: turnModel, t: Date.now() };
           if (idx === pts.length - 1 && searchSources.length) m.sources = searchSources.slice();
           state.msgs.push(m);
+          if (chatRenderLimit < state.msgs.length) chatRenderLimit++;
           added.push(m);
         });
         save();
@@ -6254,6 +6870,15 @@ function bindEvents() {
   });
   $("#openSettingsBtn").addEventListener("click", openSettings);
   $("#openCalBtn").addEventListener("click", e => { e.stopPropagation(); closeMoreMenu(false); openCalPage(); });
+  $("#quickModelBtn").addEventListener("click", e => { e.stopPropagation(); closeMoreMenu(false); openModelSwitch(); });
+  $("#modelPickList").addEventListener("click", e => {
+    const b = e.target.closest("[data-pick-model]");
+    if (b) applyQuickModel(b.dataset.pickModel);
+  });
+  $("#quickModelApplyBtn").addEventListener("click", () => applyQuickModel($("#quickModelInput").value));
+  $("#quickModelInput").addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); applyQuickModel($("#quickModelInput").value); }
+  });
   $("#anniStrip").addEventListener("click", openCalPage);
   $("#openSearchBtn").addEventListener("click", e => {
     e.stopPropagation();
@@ -6261,13 +6886,34 @@ function bindEvents() {
     if ($("#searchBar").hidden) openSearch(); else closeSearch();
   });
   $("#searchInput").addEventListener("input", runSearchSoon);
+  $("#searchStarBtn").addEventListener("click", () => {
+    searchStarOnly = !searchStarOnly;
+    syncSearchStarUI();
+    runSearch();
+  });
   $("#searchPrev").addEventListener("click", () => stepSearch(-1));
   $("#searchNext").addEventListener("click", () => stepSearch(1));
   $("#searchClose").addEventListener("click", closeSearch);
 
-  // 气泡：长按（电脑右键）打开操作菜单；双击送一颗心；单击不做事；点小票展开明细
+  // 气泡：点代码块复制、点链接直达、点小票展开；长按（电脑右键）打开菜单；双击送心
   let lastTapId = null, lastTapAt = 0, tipTimer = null;
-  $("#chatBox").addEventListener("click", e => {
+  $("#chatBox").addEventListener("click", async e => {
+    const cp = e.target.closest(".md-copy-btn");
+    if (cp) {
+      e.stopPropagation();
+      const codeEl = cp.closest(".md-codeblock") && cp.closest(".md-codeblock").querySelector("pre code");
+      const rawCode = codeEl ? (codeEl.textContent || "") : "";
+      try {
+        await navigator.clipboard.writeText(rawCode);
+        cp.textContent = "已复制";
+        showToast("已复制代码块");
+        setTimeout(() => { if (cp.isConnected) cp.textContent = "复制"; }, 1400);
+      } catch (err) {
+        showToast("复制失败，请长按气泡复制");
+      }
+      return;
+    }
+    if (e.target.closest("a.md-link")) return;
     const rc = e.target.closest(".receipt");
     if (rc) { toggleReceipt(rc); return; }
     if (Date.now() < lpSuppressUntil) return;
@@ -6397,7 +7043,7 @@ function bindEvents() {
   $("#imgPick").addEventListener("change", e => {
     const f = e.target.files[0]; e.target.value = "";
     if (!f) return;
-    compressImg(f, 512, url => { pendingImg = url; renderPending(); updateSendState(); });
+    compressImg(f, 1024, url => { pendingImg = url; renderPending(); updateSendState(); });
   });
   $("#filePick").addEventListener("change", e => {
     const f = e.target.files[0]; e.target.value = "";
@@ -6541,7 +7187,9 @@ function bindEvents() {
     compressImg(f, 256, url => { pendingMine = url; renderAvatarPreviews(); });
   });
   $("#myAvClear").addEventListener("click", () => { pendingMine = ""; renderAvatarPreviews(); });
-  $("#exportBtn").addEventListener("click", exportBackup);
+  $("#exportBtn").addEventListener("click", () => exportBackup(false));
+  $("#exportLightBtn").addEventListener("click", () => exportBackup(true));
+  $("#pruneMediaBtn").addEventListener("click", pruneOldMedia);
   $("#reqPersistBtn").addEventListener("click", async () => {
     if (!navigator.storage || !navigator.storage.persist) return;
     try {
@@ -6672,10 +7320,66 @@ function restoreDraft() {
   } catch (e) { /* ignore */ }
 }
 
+/* ---------- 快捷切换模型 ---------- */
+function recordRecentModel(modelId, appendOnly) {
+  const m = String(modelId || "").trim();
+  if (!m) return;
+  const list = Array.isArray(state.cfg.recentModels) ? state.cfg.recentModels.slice() : [];
+  const idx = list.indexOf(m);
+  if (appendOnly) {
+    if (idx < 0) list.push(m);
+  } else {
+    if (idx >= 0) list.splice(idx, 1);
+    list.unshift(m);
+  }
+  state.cfg.recentModels = list.slice(0, 8);
+}
+function syncMoreModelSub() {
+  const el = $("#moreModelSub");
+  if (!el) return;
+  const info = formatModelBadge((state && state.cfg && state.cfg.model) || DEFAULT_MODEL);
+  el.textContent = info ? info.label : "";
+}
+function openModelSwitch() {
+  const cur = (state.cfg.model || DEFAULT_MODEL).trim();
+  recordRecentModel(cur, false);
+  const listEl = $("#modelPickList");
+  const models = (state.cfg.recentModels || []).slice();
+  if (state.cfg.compactModel && models.indexOf(state.cfg.compactModel) < 0) models.push(state.cfg.compactModel);
+  listEl.innerHTML = models.map(m => {
+    const info = formatModelBadge(m);
+    const label = info ? info.label : m;
+    const isAct = m === cur;
+    return '<button type="button" class="model-pick-item press' + (isAct ? " active" : "") + '" data-pick-model="' + escapeHtml(m) + '">'
+      + '<span class="model-pick-main"><span class="model-pick-name">' + escapeHtml(label) + "</span>"
+      + (label !== m ? ('<span class="model-pick-raw">' + escapeHtml(m) + "</span>") : "")
+      + "</span>"
+      + (isAct ? ic("check") : "")
+      + "</button>";
+  }).join("");
+  const inp = $("#quickModelInput");
+  inp.value = "";
+  openLayer("modelSwitchLayer");
+}
+function applyQuickModel(raw) {
+  const next = String(raw || "").trim();
+  if (!next) { showToast("先选一个模型，或输入模型名"); $("#quickModelInput").focus(); return; }
+  const prev = (state.cfg.model || "").trim();
+  state.cfg.model = next;
+  recordRecentModel(next, false);
+  if (prev !== next) { modelsCatalog = null; modelsCatalogTs = 0; }
+  save();
+  syncMoreModelSub();
+  closeLayer("modelSwitchLayer");
+  const info = formatModelBadge(next);
+  showToast("已切换模型：" + (info ? info.label : next));
+}
+
 /* ---------- 顶栏「更多」菜单 ---------- */
 let moreOpen = false;
 function openMoreMenu() {
   if (moreOpen) return;
+  syncMoreModelSub();
   const menu = $("#moreMenu");
   menu.hidden = false;
   $("#moreBtn").setAttribute("aria-expanded", "true");
