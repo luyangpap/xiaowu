@@ -543,6 +543,7 @@
     box-shadow: var(--shadow-md), 0 1px 0 var(--hl) inset;
     overflow: hidden; transition: background-color .4s, border-color .4s, border-radius .3s;
   }
+  .composer-card:focus-within { border-color: color-mix(in srgb, var(--accent) 42%, var(--line)); }
   .reply-bar {
     display: flex; align-items: center; gap: 8px; padding: 9px 8px 4px 14px;
     font-size: 12.5px; color: var(--text2); animation: slideDown .22s var(--ease);
@@ -609,8 +610,8 @@
   .stk-preview img { width: 168px; height: 168px; object-fit: contain; display: block; margin: 0 auto; filter: drop-shadow(0 6px 14px rgba(60, 36, 16, .18)); }
   .stk-preview span { display: block; margin-top: 6px; font-family: var(--serif); font-weight: 600; font-size: 14px; letter-spacing: .06em; }
 
-  .inputbar { display: flex; flex-direction: column; gap: 0; padding: 0; }
-  .composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 6px 6px 8px; }
+  .inputbar { display: flex; flex-direction: column; gap: 0; padding: 8px 0 0; }
+  .composer-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 6px 6px 8px; }
   .composer-tools { display: flex; align-items: center; gap: 3px; }
   .inputbar .icon-btn { color: var(--text2); width: 36px; height: 36px; margin-bottom: 0; border-radius: 50%; flex-shrink: 0; }
   .inputbar .icon-btn[aria-expanded="true"], .inputbar .icon-btn.has-att { color: var(--accent); background: var(--accent-soft); }
@@ -655,10 +656,12 @@
   .src-item .ic { width: 13px; height: 13px; color: var(--text3); flex-shrink: 0; }
   .search-sub[hidden] { display: none !important; }
   .msg-input {
-    width: 100%; min-width: 0; height: 38px; min-height: 38px; margin: 0; padding: 11px 15px 5px;
+    width: 100%; min-width: 0; height: 32px; min-height: 32px; margin: 0; padding: 4px 15px 4px;
     border: 0; background: transparent;
-    font-size: 16px; line-height: 22px; resize: none; overflow-y: hidden; display: block;
+    font-size: 16px; line-height: 24px; resize: none; overflow-y: hidden; display: block;
+    -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   }
+  .msg-input:focus-visible { outline: none; }
   .msg-input::placeholder { color: var(--text3); }
   .send-btn { position: relative; width: 40px; height: 40px; display: grid; place-items: center; flex-shrink: 0; margin-left: 0; }
   .send-dot {
@@ -3526,37 +3529,56 @@ function openFilePreview(f) {
 /* ---------- 输入栏、附件与表情 ---------- */
 let pendingImg = null;
 let pendingFile = null;
-const TA_MIN_H = 38;
-const TA_MAX_H = 22 * 6 + 16;
-let taH = TA_MIN_H, taPrevLen = 0, taRaf = 0, imeComposing = false;
-function autoGrow(forceShrink) {
+const TA_MIN_H = 32;
+const TA_MAX_H = 24 * 6 + 8;
+let taH = TA_MIN_H, taPrevLen = 0, taRaf = 0, taWantShrink = false, taComposing = false;
+function autoGrow(forceShrink, composing) {
   const ta = $("#msgInput");
   if (!ta) return;
   const v = ta.value;
   if (!v) {
     if (taH !== TA_MIN_H) { ta.style.height = TA_MIN_H + "px"; taH = TA_MIN_H; }
     if (ta.style.overflowY !== "hidden") ta.style.overflowY = "hidden";
+    if (ta.scrollTop !== 0) ta.scrollTop = 0;
     taPrevLen = 0;
     return;
   }
-  let sh;
-  if (taH > TA_MIN_H && (forceShrink === true || v.length < taPrevLen)) {
+  const curSh = ta.scrollHeight;
+  let sh = curSh;
+  const prevTop = ta.scrollTop;
+  const wantShrink = !composing && taH > TA_MIN_H && (forceShrink === true || v.length < taPrevLen) && curSh <= TA_MAX_H + 24;
+  if (wantShrink) {
     ta.style.height = TA_MIN_H + "px";
     sh = ta.scrollHeight;
   } else {
-    sh = ta.scrollHeight;
-    // 单行中文标点（如逗号上屏）字形可能略高 1~3px，留 4px 容差不误触发撑高与重排
-    if (sh <= taH + 4) { taPrevLen = v.length; return; }
+    // 单行中文标点或 emoji 字形可能略高 1~3px，留 4px 容差免重排；换行（+24px）时即便组词中也立即撑开
+    if (sh <= taH + 4) {
+      taPrevLen = v.length;
+      if (taH < TA_MAX_H && ta.scrollTop !== 0) ta.scrollTop = 0;
+      return;
+    }
   }
   taPrevLen = v.length;
   const h = Math.max(TA_MIN_H, Math.min(sh, TA_MAX_H));
   if (h !== taH) { ta.style.height = h + "px"; taH = h; }
-  const ov = sh > TA_MAX_H + 2 ? "auto" : "hidden";
+  const scrollable = sh > TA_MAX_H + 2;
+  const ov = scrollable ? "auto" : "hidden";
   if (ta.style.overflowY !== ov) ta.style.overflowY = ov;
+  if (!scrollable) {
+    if (ta.scrollTop !== 0) ta.scrollTop = 0;
+  } else if (wantShrink) {
+    ta.scrollTop = prevTop;
+  }
 }
-function autoGrowSoon() {
+function autoGrowSoon(forceShrink, composing) {
+  if (forceShrink) taWantShrink = true;
+  if (composing !== undefined) taComposing = !!composing;
   if (taRaf) return;
-  taRaf = requestAnimationFrame(() => { taRaf = 0; autoGrow(false); });
+  taRaf = requestAnimationFrame(() => {
+    taRaf = 0;
+    const fs = taWantShrink; taWantShrink = false;
+    autoGrow(fs, taComposing);
+  });
 }
 let sendStateKey = "";
 function updateSendState() {
@@ -6329,14 +6351,16 @@ function bindEvents() {
     renderDrawer();
   });
 
-  // 输入栏（中文组词与单行输入免重排、手机端换行键只换行不误发送）
+  // 输入栏（中文组词换行即时撑高、单行免重排、手机端换行键只换行不误发送）
   const ta = $("#msgInput");
-  ta.addEventListener("compositionstart", () => { imeComposing = true; });
-  ta.addEventListener("compositionend", () => { imeComposing = false; updateSendState(); saveDraftSoon(); autoGrowSoon(); });
-  ta.addEventListener("input", () => {
+  ta.addEventListener("compositionstart", () => { taComposing = true; });
+  ta.addEventListener("compositionend", () => { taComposing = false; updateSendState(); saveDraftSoon(); autoGrowSoon(true, false); });
+  ta.addEventListener("input", e => {
+    const comp = !!(e && e.isComposing);
+    taComposing = comp;
     updateSendState();
     saveDraftSoon();
-    if (!imeComposing) autoGrowSoon();
+    autoGrowSoon(false, comp);
   });
   window.addEventListener("pagehide", saveDraftNow);
   document.addEventListener("visibilitychange", () => { if (document.hidden) saveDraftNow(); });
@@ -6345,7 +6369,7 @@ function bindEvents() {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendCurrent(); }
   });
   ta.addEventListener("focus", () => { toggleStickerPanel(false); syncAmbientPause(); setTimeout(() => scrollBottom(false), 300); });
-  ta.addEventListener("blur", () => { setTimeout(syncAmbientPause, 0); });
+  ta.addEventListener("blur", () => { taComposing = false; setTimeout(syncAmbientPause, 0); });
   ta.addEventListener("paste", e => {
     const cd = e.clipboardData;
     if (!cd || !cd.files || !cd.files.length) return;
