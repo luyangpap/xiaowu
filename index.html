@@ -836,6 +836,23 @@
     animation: ringSpin .9s linear infinite;
   }
   .send-btn.fly .send-dot .ic { animation: arrowFly .42s var(--ease); }
+  /* 暗色主题下空着的发送钮：整颗半透明几乎看不见，改成细描边空心圆 */
+  body:is(.theme-night, .theme-ink, .theme-dusk) .send-btn.empty .send-dot {
+    opacity: 1; background: transparent;
+    color: color-mix(in srgb, var(--text) 46%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 24%, transparent);
+  }
+  /* 回复没说完 / 被截断 / 被拦下的小注 */
+  .cut-note {
+    display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px 7px; margin-top: 1px;
+    font-size: 12px; line-height: 1.4; color: var(--text3);
+  }
+  .cut-note .ic { width: 13px; height: 13px; flex-shrink: 0; }
+  .cut-go {
+    padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.4;
+    color: var(--accent); background: var(--accent-soft);
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  }
   @keyframes arrowFly { 0% { transform: none; } 45% { transform: translateY(-13px) scale(.75); opacity: 0; } 46% { transform: translateY(13px) scale(.75); opacity: 0; } 100% { transform: none; opacity: 1; } }
 
   /* ---------- 通用浮层 ---------- */
@@ -2676,6 +2693,8 @@ function calcAnniInfo(a, refStr) {
 /* ---------- 本机大容量存储引擎（IndexedDB 主存 + localStorage 自动迁移与小体积双写兜底） ---------- */
 let state = defaultState();
 let idbDb = null, idbAvailable = false, idbCommitted = false, storeReady = false, idbWriting = false, idbDirty = false, lsOverflow = false;
+let lsCheckedAt = 0;
+const LS_RECHECK_MS = 60000;
 
 function readLSState() {
   try { return JSON.parse(localStorage.getItem(LS_KEY) || "null"); }
@@ -2785,6 +2804,15 @@ function save() {
   if (!storeReady) return true;
   state._savedAt = Date.now();
   if (idbAvailable) idbSaveQueued();
+  // 记录已经大到 localStorage 放不下、只留指向 IndexedDB 的小标记时，不必每次都整份序列化来量大小：
+  // 带图的记录可能几十 MB，手机上每存一次都会卡一下。每分钟复查一次，删图或清空后能恢复镜像。
+  if (idbAvailable && lsOverflow && Date.now() - lsCheckedAt < LS_RECHECK_MS) {
+    if (idbCommitted) {
+      try { localStorage.setItem(LS_KEY, JSON.stringify({ __idb: 1, _savedAt: state._savedAt })); } catch (e) {}
+    }
+    return true;
+  }
+  lsCheckedAt = Date.now();
   try {
     const json = JSON.stringify(state);
     if (json.length <= LS_MIRROR_LIMIT) {
@@ -2809,7 +2837,7 @@ function save() {
       let lastImg = -1, lastPdf = -1;
       for (let i = state.msgs.length - 1; i >= 0; i--) {
         if (lastImg < 0 && state.msgs[i].img) lastImg = i;
-        if (lastPdf < 0 && state.msgs[i].file && state.msgs[i].file.data) lastPdf = i;
+        if (lastPdf < 0 && msgFilesOf(state.msgs[i]).some(f => f && f.data)) lastPdf = i;
       }
       const slimMsgs = state.msgs.map((m, i) => {
         let copy = null;
@@ -2822,6 +2850,15 @@ function save() {
           copy = copy || Object.assign({}, m);
           copy.file = Object.assign({}, m.file);
           delete copy.file.data;
+        }
+        if (Array.isArray(m.files) && m.files.some(f => f && f.data) && i !== lastPdf) {
+          copy = copy || Object.assign({}, m);
+          copy.files = m.files.map(f => {
+            if (!f || !f.data) return f;
+            const g = Object.assign({}, f);
+            delete g.data;
+            return g;
+          });
         }
         return copy || m;
       });
@@ -3459,6 +3496,34 @@ function makeModelBadge(rawModel) {
   return el;
 }
 
+// 回复没说完 / 被截断 / 被拦下时，气泡下面挂一行小注；是最后一条时带「接着说」
+const CUT_NOTES = { net: "信号断了，这条没说完", len: "到了回复长度上限，被截断了", refusal: "被模型的安全机制中途拦下了" };
+const RESUME_NUDGE = {
+  net: "（刚才信号断了，你上一条没说完。接着往下说，不用重复已经说过的部分。）",
+  len: "（你上一条太长被截断了。接着往下说，不用重复已经说过的部分。）"
+};
+function makeCutNote(m) {
+  const txt = CUT_NOTES[m.cut];
+  if (!txt) return null;
+  const el = document.createElement("div");
+  el.className = "cut-note";
+  el.innerHTML = ic("alert") + "<span>" + escapeHtml(txt) + "</span>";
+  const last = state.msgs.length ? state.msgs[state.msgs.length - 1] : null;
+  if (last && last.id === m.id && RESUME_NUDGE[m.cut]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "cut-go press";
+    b.textContent = "接着说";
+    b.addEventListener("click", e => {
+      e.stopPropagation();
+      if (sending) return;
+      triggerReply({ resume: true });
+    });
+    el.appendChild(b);
+  }
+  return el;
+}
+
 function appendMessage(m, animate, streaming) {
   if (m.t && (!lastT || m.t - lastT > 5 * 60 * 1000)) {
     insertIntoChat(makeDivider(formatDivider(m.t)));
@@ -3514,6 +3579,10 @@ function appendMessage(m, animate, streaming) {
     if (i === parts.length - 1 && !streaming && m.usage && state.cfg.showCost) {
       const rc = makeReceipt(m);
       if (rc) stack.appendChild(rc);
+    }
+    if (i === parts.length - 1 && !streaming && m.cut && m.role === "assistant") {
+      const cn = makeCutNote(m);
+      if (cn) stack.appendChild(cn);
     }
     if (role === "her") { if (slot) row.appendChild(slot); row.appendChild(stack); }
     else { row.appendChild(stack); if (slot) row.appendChild(slot); }
@@ -4880,7 +4949,7 @@ async function runDiaryWrite() {
       + "\n要求：第一人称，保持你平时的口吻和性格；150 到 300 字；记下今天聊天里让你在意的一两句话或一件小事，写出你当时没说出口的真实感受；"
       + "只能依据下面的聊天记录，不要编造没发生过的事；不要用 ||| 分隔，不要写标题、日期或任何前缀，直接输出正文。";
     let dUsage = null;
-    const raw = await callLLMRaw(sys, [{ role: "user", text: "【今天的聊天记录】\n" + transcript + "\n\n请写下今天的书页。" }], { stream: false, maxTokens: 1500, temperature: 0.85, effort: "", onUsage: u => { dUsage = u; } });
+    const raw = await callLLMRaw(sys, [{ role: "user", text: "【今天的聊天记录】\n" + transcript + "\n\n请写下今天的书页。" }], { stream: false, maxTokens: 1500, temperature: 0.85, effort: "light", onUsage: u => { dUsage = u; } });
     const text = String(raw || "").replace(/\s*\|\|\|\s*/g, "\n").replace(/\[表情:[^\]]*\]/g, "").trim();
     if (!text || text === "……") throw new Error("没有写出内容");
     state.diary = state.diary.filter(d => d.date !== today);
@@ -5095,7 +5164,7 @@ async function runAiMemoryExtract() {
 {"title":"不超过14字的标题","cat":"核心约定|彼此偏好|重要往事|日常碎片","content":"1到2句简洁准确的客观陈述"}`;
     const userPrompt = "【已有记忆】\n" + existing + "\n\n【近期聊天】\n" + transcript;
     let exUsage = null;
-    const raw = await callLLMRaw(sys, [{ role: "user", text: userPrompt }], { stream: false, maxTokens: 900, temperature: 0.3, effort: "", onUsage: u => { exUsage = u; } });
+    const raw = await callLLMRaw(sys, [{ role: "user", text: userPrompt }], { stream: false, maxTokens: 900, temperature: 0.3, effort: "light", onUsage: u => { exUsage = u; } });
     logHelperCost(exUsage, "memory");
     const m = raw.match(/\[[\s\S]*\]/);
     const arr = m ? JSON.parse(m[0]) : [];
@@ -5675,7 +5744,7 @@ async function testConnection() {
       model: $("#cfgModel").value.trim() || DEFAULT_MODEL,
       reasoning_effort: "", max_tokens: 64, temperature: 0.3, stream: false
     };
-    const res = await callLLMRaw("请只回复两个字：连通", [{ role: "user", text: "测试" }], { cfgOverride: tmpCfg, stream: false, maxTokens: 64 });
+    const res = await callLLMRaw("请只回复两个字：连通", [{ role: "user", text: "测试" }], { cfgOverride: tmpCfg, stream: false, maxTokens: 64, effort: "light" });
     showToast("连接成功！返回：" + String(res).slice(0, 24));
   } catch (err) {
     showToast("连接失败：" + ((err && err.message) || err));
@@ -6013,6 +6082,37 @@ function messageTextForApi(m, includeImage, opt) {
   return text || "（消息）";
 }
 
+// 回复为什么结束：len = 到了长度上限；refusal = 被安全机制拦下；net = 上游中途断了
+function normStop(reason) {
+  const r = String(reason || "").toLowerCase();
+  if (r === "max_tokens" || r === "length" || r === "model_context_window_exceeded") return "len";
+  if (r === "refusal" || r === "content_filter") return "refusal";
+  if (r === "interrupted") return "net";
+  return "";
+}
+// 值得自动重试的错误：过载、限流、网关错误、网络抖动
+function isRetryableError(e) {
+  if (!e || e.name === "AbortError") return false;
+  const st = Number(e.status) || 0;
+  if ([408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524, 529].indexOf(st) >= 0) return true;
+  if (st >= 400) return false;
+  const msg = String(e.message || "");
+  if (e.name === "TypeError") return /fetch|network|load failed|connection/i.test(msg);
+  return /overload|rate.?limit|too many requests|temporarily|timed? ?out|upstream_fetch_failed/i.test(msg);
+}
+function sleepAbortable(ms, signal) {
+  return new Promise((resolve, reject) => {
+    const abortErr = () => new DOMException("Aborted", "AbortError");
+    if (signal && signal.aborted) { reject(abortErr()); return; }
+    const onAbort = () => { clearTimeout(timer); reject(abortErr()); };
+    const timer = setTimeout(() => {
+      if (signal) signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    if (signal) signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 async function readJson(res) {
   const raw = await res.text();
   let data = null;
@@ -6020,7 +6120,11 @@ async function readJson(res) {
   if (!res.ok) {
     let msg = data && data.error ? (data.error.message || data.error) : "";
     if (msg && typeof msg !== "string") msg = JSON.stringify(msg);
-    throw new Error(msg || ("HTTP " + res.status));
+    const err = new Error(msg || ("HTTP " + res.status));
+    err.status = res.status;
+    const ra = parseFloat((res.headers && typeof res.headers.get === "function" && res.headers.get("retry-after")) || "");
+    if (isFinite(ra) && ra >= 0) err.retryAfter = ra;
+    throw err;
   }
   if (!data) throw new Error("接口返回的不是 JSON");
   if (data.type === "error" || (data.error && !data.choices && !data.content)) {
@@ -6390,6 +6494,7 @@ async function runContextCompact(opt) {
       stream: false,
       maxTokens: 1200,
       temperature: 0.3,
+      effort: "light",
       signal: o.signal,
       onUsage: u => { cUsage = u; }
     });
@@ -6600,7 +6705,12 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
   const base = (cfg.url || "").replace(/\/+$/, "");
   const key = cfg.key;
   const model = cfg.model || DEFAULT_MODEL;
-  const effort = o.effort !== undefined ? o.effort : cfg.reasoning_effort;
+  let effort = o.effort !== undefined ? o.effort : cfg.reasoning_effort;
+  // 辅助任务（日记、记忆提取、压缩、连通测试）传 "light"：默认就会思考的新 Claude 模型压到 low 省钱，其余模型照旧不发强度
+  if (effort === "light") {
+    const basePlan = fmt === "claude" ? claudeEffortPlan(model, "") : null;
+    effort = (basePlan && basePlan.native && basePlan.room > 0) ? "low" : "";
+  }
   const maxTokens = o.maxTokens || clampMT(cfg.max_tokens);
   const temp = o.temperature !== undefined ? o.temperature : clampTemp(cfg.temperature);
   const wantStream = o.stream !== undefined ? !!o.stream : !!cfg.stream;
@@ -6609,6 +6719,8 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
   const nativeSearch = !!o.nativeSearch;
   const signal = o.signal;
   const onUsage = typeof o.onUsage === "function" ? o.onUsage : null;
+  const onStop = typeof o.onStop === "function" ? o.onStop : null;
+  const onPhase = typeof o.onPhase === "function" ? o.onPhase : null;
   const tailText = String(o.tail || "").trim();
   const useCache = !!o.cache;
 
@@ -6663,12 +6775,13 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
         const s = extractSourcesFromOpenAIMsg(data.choices[0].message);
         if (s.length) onSources(s);
       }
+      if (onStop) onStop(normStop(data.choices && data.choices[0] && data.choices[0].finish_reason));
       const t = textFromOpenAI(data) || "……";
       if (onDelta) onDelta(t);
       return t;
     }
     if (!res.ok) await readJson(res);
-    return await consumeSSE(res.body, "openai", onDelta, onSources, onUsage);
+    return await consumeSSE(res.body, "openai", onDelta, onSources, onUsage, { onStop: onStop, onPhase: onPhase });
   }
 
   const endpoint = base.endsWith("/messages") ? base : (base.endsWith("/v1") ? base + "/messages" : base + "/v1/messages");
@@ -6749,19 +6862,23 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
       const s = extractSourcesFromClaudeBlocks(data.content);
       if (s.length) onSources(s);
     }
+    if (onStop) onStop(normStop(data.stop_reason));
     const t = textFromClaude(data) || "……";
     if (onDelta) onDelta(t);
     return t;
   }
   if (!res.ok) await readJson(res);
-  return await consumeSSE(res.body, "claude", onDelta, onSources, onUsage);
+  return await consumeSSE(res.body, "claude", onDelta, onSources, onUsage, { onStop: onStop, onPhase: onPhase });
 }
 
-async function consumeSSE(readable, fmt, onDelta, onSources, onUsage) {
+async function consumeSSE(readable, fmt, onDelta, onSources, onUsage, hooks) {
   const reader = readable.getReader();
   const dec = new TextDecoder("utf-8");
   let buf = "", full = "";
   let usageAcc = null;
+  let stopRaw = "";
+  const onStop = hooks && typeof hooks.onStop === "function" ? hooks.onStop : null;
+  const onPhase = hooks && typeof hooks.onPhase === "function" ? hooks.onPhase : null;
   function handleLine(ln) {
     if (!ln.startsWith("data:")) return;
     const payload = ln.slice(5).trim();
@@ -6772,6 +6889,7 @@ async function consumeSSE(readable, fmt, onDelta, onSources, onUsage) {
       const eo = j.error || j;
       const msg = (typeof eo === "string" ? eo : (eo.message || eo.type || JSON.stringify(eo))) || "上游流式返回报错";
       if (!full.trim()) throw new Error(msg);
+      stopRaw = "interrupted";
       showToast("回复中途被上游中断：" + msg);
       return;
     }
@@ -6779,6 +6897,8 @@ async function consumeSSE(readable, fmt, onDelta, onSources, onUsage) {
     if (j.usage && typeof j.usage === "object") usageAcc = mergeUsageRaw(usageAcc, j.usage);
     if (j.message && j.message.usage) usageAcc = mergeUsageRaw(usageAcc, j.message.usage);
     if (fmt === "claude") {
+      if (j.type === "message_delta" && j.delta && j.delta.stop_reason) stopRaw = j.delta.stop_reason;
+      if (onPhase && j.type === "content_block_start" && j.content_block && /thinking/.test(String(j.content_block.type || ""))) onPhase("thinking");
       if (j.type === "content_block_delta" && j.delta && j.delta.type === "text_delta") piece = j.delta.text || "";
       else if (onSources && j.type === "content_block_start" && j.content_block) {
         const s = extractSourcesFromClaudeBlocks([j.content_block]);
@@ -6786,6 +6906,9 @@ async function consumeSSE(readable, fmt, onDelta, onSources, onUsage) {
       }
     } else {
       const d = j.choices && j.choices[0] && j.choices[0].delta;
+      const fr = j.choices && j.choices[0] && j.choices[0].finish_reason;
+      if (fr) stopRaw = fr;
+      if (onPhase && d && !d.content && (d.reasoning_content || d.reasoning)) onPhase("thinking");
       if (d && typeof d.content === "string") piece = d.content;
       if (onSources && d && Array.isArray(d.annotations)) {
         const s = extractSourcesFromOpenAIMsg(d);
@@ -6807,6 +6930,7 @@ async function consumeSSE(readable, fmt, onDelta, onSources, onUsage) {
     lines.forEach(handleLine);
   }
   if (onUsage && usageAcc) { try { onUsage(normUsage(usageAcc, fmt)); } catch (e) { /* ignore */ } }
+  if (onStop) { try { onStop(normStop(stopRaw)); } catch (e) { /* ignore */ } }
   return full || "……";
 }
 
@@ -6824,10 +6948,13 @@ async function pushUserAndReply(text, img, sticker, quote, file) {
   await triggerReply();
 }
 
-async function triggerReply() {
+async function triggerReply(opt) {
   if (sending) return;
+  const tOpt = opt || {};
   sending = true;
   clearReplyError();
+  // 新一轮开始，之前小注上的「接着说」就收起
+  document.querySelectorAll(".cut-go").forEach(b => b.remove());
   activeAbort = new AbortController();
   updateSendState();
   showTyping(true);
@@ -6838,8 +6965,49 @@ async function triggerReply() {
   const searchSources = [];
   let turnUsage = null;
   const turnModel = state.cfg.model || DEFAULT_MODEL;
+  let turnStop = "";
+  let replySaved = false;
+  let thinkTimer = null;
+
+  // 思考阶段：打字提示换成「正在想 · N 秒」，开始出字就收起
+  function stopThinkClock() {
+    if (thinkTimer) { clearInterval(thinkTimer); thinkTimer = null; }
+  }
+  function onPhase(ph) {
+    if (ph !== "thinking" || thinkTimer || accumulated) return;
+    const t0 = Date.now();
+    const tick = () => showTyping(true, herName() + "正在想 · " + Math.max(1, Math.round((Date.now() - t0) / 1000)) + " 秒");
+    tick();
+    thinkTimer = setInterval(tick, 1000);
+  }
+  // 过载、限流、网络抖动：还没收到任何内容时自动退避重试，最多两次
+  async function callReply(sys, msgs, opt2) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await callLLMRaw(sys, msgs, opt2);
+      } catch (e) {
+        if (accumulated.trim() || attempt >= 2 || !isRetryableError(e)) throw e;
+        const ra = Number(e.retryAfter) || 0;
+        if (ra > 20) throw e;
+        const ms = ra > 0 ? Math.ceil(ra * 1000) : (attempt === 0 ? 2000 : 5000);
+        stopThinkClock();
+        turnUsage = null; turnStop = "";
+        showTyping(true, "上游有点挤，" + Math.ceil(ms / 1000) + " 秒后重试（" + (attempt + 1) + "/2）");
+        await sleepAbortable(ms, activeAbort.signal);
+        showTyping(true);
+      }
+    }
+  }
+  // 一个字都没回：被拦下或思考用完了长度，就报错而不是存一个「……」
+  function throwIfEmpty(txt) {
+    const body = String(accumulated || txt || "").replace(/…/g, "").trim();
+    if (body) return;
+    if (turnStop === "refusal") throw new Error("这条被模型的安全机制拦下了（refusal），换个说法再试试");
+    if (turnStop === "len") throw new Error("思考把长度上限用完了，还没来得及回复。可以在设置里调大 max_tokens，或者降低思考强度");
+  }
 
   function updateLiveBubbles(fullText) {
+    stopThinkClock();
     accumulated = fullText;
     const parts = String(fullText).split(/\s*\|\|\|\s*/);
     showTyping(false);
@@ -6912,7 +7080,12 @@ async function triggerReply() {
     }
 
     const ctx = buildChatContext();
-    const recent = ctx.apiMsgs;
+    const recent = ctx.apiMsgs.slice();
+    // 「接着说」：补一句只发给模型、不存进记录的提示；不然最后一条是她自己的话，会被当成预填而报错
+    if (tOpt.resume && recent.length && recent[recent.length - 1].role === "assistant") {
+      const lastSaved = state.msgs[state.msgs.length - 1];
+      recent.push({ role: "user", text: RESUME_NUDGE[lastSaved && lastSaved.cut] || RESUME_NUDGE.net, img: null, sticker: null, files: [] });
+    }
     const sysRule = buildSystemPrompt();
     let searchAddon = "";
     let useNativeSearch = false;
@@ -6950,12 +7123,15 @@ async function triggerReply() {
       signal: activeAbort.signal,
       nativeSearch: useNativeSearch,
       onSources: list => pushUniqueSources(searchSources, list),
-      onUsage: u => { turnUsage = u; }
+      onUsage: u => { turnUsage = u; },
+      onStop: s => { turnStop = s; },
+      onPhase: onPhase
     };
 
     if (state.cfg.stream) {
       llmOpt.onDelta = updateLiveBubbles;
-      replyText = await callLLMRaw(sysRule, recent, llmOpt);
+      replyText = await callReply(sysRule, recent, llmOpt);
+      throwIfEmpty(replyText);
       // 原地把临时流式行换成正式气泡（不整页重绘，避免闪烁和滚动跳动）
       const wasNear = nearBottom();
       showTyping(false);
@@ -6967,17 +7143,20 @@ async function triggerReply() {
         const m = { id: uid(), role: "assistant", text: pt, model: turnModel, t: Date.now() };
         if (idx === parts.length - 1 && searchSources.length) m.sources = searchSources.slice();
         if (idx === parts.length - 1 && turnUsage) m.usage = usageRecord(turnUsage, turnModel);
+        if (idx === parts.length - 1 && turnStop) m.cut = turnStop;
         state.msgs.push(m);
         if (chatRenderLimit < state.msgs.length) chatRenderLimit++;
         added.push(m);
       });
+      replySaved = true;
       save();
       added.forEach(m => appendMessage(m, false, false));
       if (wasNear) scrollBottom(false);
       settleUsageCost(state.msgs[state.msgs.length - 1], "chat");
       celebrateIfSweet(replyText || accumulated);
     } else {
-      replyText = await callLLMRaw(sysRule, recent, llmOpt);
+      replyText = await callReply(sysRule, recent, llmOpt);
+      throwIfEmpty(replyText);
       const parts = splitBubbleParts(replyText);
       if (!parts.length) parts.push("……");
       for (let i = 0; i < parts.length; i++) {
@@ -6986,6 +7165,7 @@ async function triggerReply() {
         const m = { id: uid(), role: "assistant", text: parts[i], model: turnModel, t: Date.now() };
         if (i === parts.length - 1 && searchSources.length) m.sources = searchSources.slice();
         if (i === parts.length - 1 && turnUsage) m.usage = usageRecord(turnUsage, turnModel);
+        if (i === parts.length - 1 && turnStop) m.cut = turnStop;
         state.msgs.push(m);
         if (chatRenderLimit < state.msgs.length) chatRenderLimit++;
         save(); appendMessage(m, true, false); scrollBottom(true);
@@ -6994,30 +7174,38 @@ async function triggerReply() {
       celebrateIfSweet(replyText);
     }
   } catch (err) {
+    stopThinkClock();
     showTyping(false);
     const wasNear = nearBottom();
     dropStreamRows();
-    if (err && err.name === "AbortError") {
-      if (accumulated.trim()) {
-        const pts = splitBubbleParts(accumulated);
-        const added = [];
-        pts.forEach((pt, idx) => {
-          const m = { id: uid(), role: "assistant", text: pt, model: turnModel, t: Date.now() };
-          if (idx === pts.length - 1 && searchSources.length) m.sources = searchSources.slice();
-          state.msgs.push(m);
-          if (chatRenderLimit < state.msgs.length) chatRenderLimit++;
-          added.push(m);
-        });
-        save();
-        added.forEach(m => appendMessage(m, false, false));
-        if (wasNear) scrollBottom(false);
-      }
+    const isAbort = !!(err && err.name === "AbortError");
+    const hasPartial = !replySaved && !!accumulated.trim();
+    if (hasPartial) {
+      // 已经收到的半截回复不丢：手动停止照常保存；中途断线的标「没说完」，可以点「接着说」续上
+      const pts = splitBubbleParts(accumulated);
+      const added = [];
+      pts.forEach((pt, idx) => {
+        const m = { id: uid(), role: "assistant", text: pt, model: turnModel, t: Date.now() };
+        if (idx === pts.length - 1 && searchSources.length) m.sources = searchSources.slice();
+        if (idx === pts.length - 1 && !isAbort) m.cut = "net";
+        state.msgs.push(m);
+        if (chatRenderLimit < state.msgs.length) chatRenderLimit++;
+        added.push(m);
+      });
+      save();
+      added.forEach(m => appendMessage(m, false, false));
+      if (wasNear) scrollBottom(false);
+    }
+    if (isAbort) {
       showToast("已停止生成");
+    } else if (hasPartial) {
+      showToast("回复中途断了（" + String((err && err.message) || err).slice(0, 60) + "），已保留收到的部分");
     } else {
       // 报错只显示一条带「重试」的临时提示，不存进聊天记录、不进上下文
       showReplyError((err && err.message) || String(err));
     }
   } finally {
+    stopThinkClock();
     showTyping(false);
     sending = false;
     activeAbort = null;
