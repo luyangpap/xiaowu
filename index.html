@@ -958,6 +958,7 @@
   .cat-0 { --cc: var(--c0); } .cat-1 { --cc: var(--c1); } .cat-2 { --cc: var(--c2); } .cat-3 { --cc: var(--c3); }
   .mem-title { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; }
   .mem-title .ic { width: 15px; height: 15px; color: var(--accent); flex-shrink: 0; }
+  .mem-auto { flex-shrink: 0; font-size: 10px; line-height: 1.5; padding: 0 7px; border-radius: 999px; color: var(--text3); border: 1px solid var(--line-2); letter-spacing: .04em; }
   .mem-content { font-size: 13.5px; line-height: 1.62; color: var(--text); white-space: pre-wrap; word-break: break-word; }
   .mem-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; padding-top: 7px; border-top: 1px dashed var(--line-2); }
   .mem-date { font-size: 11px; color: var(--text3); font-variant-numeric: tabular-nums; }
@@ -1853,6 +1854,9 @@
                 <option value="20">20 条（推荐）</option>
                 <option value="36">36 条（长对话连贯）</option>
                 <option value="60">60 条（深度记忆）</option>
+                <option value="120">120 条（长记性）</option>
+                <option value="200">200 条（更长记性）</option>
+                <option value="400">400 条（超长记性，费用略高）</option>
               </select>
             </div>
             <button class="toggle-row" id="compactToggle" type="button" role="switch" aria-checked="true">
@@ -1860,13 +1864,17 @@
               <span class="track" aria-hidden="true"><span class="knob"></span></span>
             </button>
             <div class="compact-sub" id="compactSubFields">
+              <button class="toggle-row" id="autoMemToggle" type="button" role="switch" aria-checked="true">
+                <span>压缩时顺便记下长期记忆<small>从收进前情的对话里提炼要紧的事实和约定，放进记忆库并标「AI 记」，可随时删改</small></span>
+                <span class="track" aria-hidden="true"><span class="knob"></span></span>
+              </button>
               <div class="field">
                 <label class="flabel" for="cfgCompactModel">摘要专用模型（选填）</label>
                 <input id="cfgCompactModel" class="input" autocomplete="off" spellcheck="false" placeholder="留空则用主模型，如 anthropic/claude-haiku-4-5 或 openai/gpt-4o-mini">
                 <p class="ftip">聚合中转可填便宜轻快的模型专门整理前情（非 Claude 模型会自动走 OpenAI 协议）；聊天本身仍用主模型。</p>
               </div>
               <div class="field">
-                <label class="flabel" for="cfgCompactText">当前前情提要（可查看或手动微调）</label>
+                <label class="flabel" for="cfgCompactText">当前前情提要（按章节分段，可查看或手动微调；〔…〕标题行请保留）</label>
                 <textarea id="cfgCompactText" class="input" rows="4" placeholder="还没有触发压缩；攒满一批旧对话后会自动整理到这里，也可点下方「立即压缩」手动触发。"></textarea>
                 <div class="btn-pair" style="margin-top:8px">
                   <button class="btn ghost sm press" id="compactNowBtn" type="button">立即压缩</button>
@@ -1874,6 +1882,10 @@
                 </div>
               </div>
             </div>
+            <button class="toggle-row" id="recallToggle" type="button" role="switch" aria-checked="true">
+              <span>按话题翻旧聊天<small>聊到以前说过的事时，从本机更早的记录里找几段相关对话一起发过去，帮她想起来</small></span>
+              <span class="track" aria-hidden="true"><span class="knob"></span></span>
+            </button>
             <div class="field">
               <label class="flabel" for="cfgTemp">回复灵动度（Temperature）</label>
               <div class="range-row">
@@ -2375,18 +2387,84 @@ const STYLE_PRESETS = [
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function isDarkTheme(id) { const t = THEMES.find(x => x.id === id); return !!(t && t.dark); }
 
-function defaultCompact() { return { summary: "", untilId: "", untilT: 0, count: 0, updatedAt: 0 }; }
+function defaultCompact() { return { summary: "", chapters: [], untilId: "", untilT: 0, count: 0, updatedAt: 0 }; }
 function normCompact(c) {
   if (!c || typeof c !== "object") return defaultCompact();
   const summary = typeof c.summary === "string" ? c.summary.trim() : "";
   if (!summary) return defaultCompact();
+  const chapters = normChapters(c.chapters, summary);
   return {
-    summary: summary,
+    summary: chapters.length ? renderChapters(chapters) : summary,
     untilId: typeof c.untilId === "string" ? c.untilId : "",
     untilT: (typeof c.untilT === "number" && isFinite(c.untilT)) ? c.untilT : 0,
     count: (typeof c.count === "number" && isFinite(c.count) && c.count >= 0) ? Math.floor(c.count) : 0,
-    updatedAt: (typeof c.updatedAt === "number" && isFinite(c.updatedAt)) ? c.updatedAt : 0
+    updatedAt: (typeof c.updatedAt === "number" && isFinite(c.updatedAt)) ? c.updatedAt : 0,
+    chapters: chapters
   };
+}
+
+// 前情提要分章：每次压缩只给新的一批对话写一章，旧章节不再改写；太长时把最早几章并成「远期回忆」。
+// summary 始终是全部章节拼起来的文字（旧版本和旧备份照样能读），chapters 另存每章的编号和日期。
+const CHAPTER_CHAR_BUDGET = 12000;
+const CHAPTER_MAX = 30;
+const CHAPTER_HEAD_RE = /^〔(远期回忆|第\s*(\d+)\s*章)[^〕]*〕\s*$/;
+function chapterRange(ch) {
+  const f = ts => { const p = shParts(new Date(ts)); return p.m + "月" + p.d + "日"; };
+  const a = ch.from ? f(ch.from) : "", b = ch.to ? f(ch.to) : "";
+  return (a && b && a !== b) ? (a + "—" + b) : (a || b);
+}
+function chapterHead(ch) {
+  if (ch.kind === "far") return "〔远期回忆〕";
+  const r = chapterRange(ch);
+  return "〔第 " + ch.no + " 章" + (r ? (" · " + r) : "") + "〕";
+}
+function renderChapters(chs) {
+  return (chs || []).map(ch => chapterHead(ch) + "\n" + String(ch.text || "").trim()).join("\n\n");
+}
+function parseChapters(text, prev) {
+  const src = String(text || "").replace(/\r\n?/g, "\n").trim();
+  if (!src) return [];
+  const old = Array.isArray(prev) ? prev : [];
+  const out = [];
+  let cur = null;
+  src.split("\n").forEach(line => {
+    const m = line.trim().match(CHAPTER_HEAD_RE);
+    if (m) {
+      if (cur) out.push(cur);
+      const kind = m[2] ? "chapter" : "far";
+      const no = m[2] ? parseInt(m[2], 10) : 0;
+      const same = old.find(o => o.kind === kind && (kind === "far" || o.no === no));
+      cur = { kind: kind, no: no, from: same ? same.from : 0, to: same ? same.to : 0, text: "" };
+    } else {
+      if (!cur) cur = { kind: "far", no: 0, from: 0, to: 0, text: "" };
+      cur.text += (cur.text ? "\n" : "") + line;
+    }
+  });
+  if (cur) out.push(cur);
+  return out.map(ch => Object.assign(ch, { text: ch.text.trim() })).filter(ch => ch.text);
+}
+function normChapters(raw, summary) {
+  const fin = v => (typeof v === "number" && isFinite(v)) ? v : 0;
+  const valid = Array.isArray(raw)
+    ? raw.filter(ch => ch && typeof ch.text === "string" && ch.text.trim()).map(ch => ({
+        kind: ch.kind === "far" ? "far" : "chapter",
+        no: Math.max(0, Math.floor(fin(ch.no))),
+        from: fin(ch.from),
+        to: fin(ch.to),
+        text: ch.text.trim()
+      }))
+    : [];
+  if (valid.length && renderChapters(valid) === summary) return valid;
+  return parseChapters(summary, valid);
+}
+function cleanSummaryText(raw) {
+  return String(raw || "")
+    .replace(/^\x60\x60\x60[\w-]*\s*|\s*\x60\x60\x60$/g, "")
+    .replace(/^(?:#+\s*)?(?:更新后的)?(?:前情提要|远期回忆)[：:\s]*/i, "")
+    .replace(/^〔[^〕\n]*〕\s*/, "")
+    .replace(/^第\s*\d+\s*章[^\n]*\n/, "")
+    .replace(/\s*\|\|\|\s*/g, "\n")
+    .trim();
 }
 
 /* ---------- 数据与无损迁移 ---------- */
@@ -2423,6 +2501,8 @@ function defaultState() {
       context_turns: 20,
       autoCompact: true,
       compactModel: "",
+      autoMemory: true,
+      recall: true,
       preset: "tsundere",
       prompt: DEFAULT_PROMPT,
       postNote: "",
@@ -2445,7 +2525,7 @@ function defaultState() {
 
 function clampMT(v) { const n = parseInt(v, 10); return (n >= MT_MIN && n <= MT_MAX) ? n : MT_DEFAULT; }
 function clampTemp(v) { const n = parseFloat(v); return (!isNaN(n) && n >= 0.2 && n <= 1.2) ? Math.round(n * 100) / 100 : 0.8; }
-function clampCtx(v) { const n = parseInt(v, 10); return [12, 20, 36, 60].indexOf(n) >= 0 ? n : 20; }
+function clampCtx(v) { const n = parseInt(v, 10); return [12, 20, 36, 60, 120, 200, 400].indexOf(n) >= 0 ? n : 20; }
 function clampSearchMax(v) { const n = parseInt(v, 10); return [3, 5, 8].indexOf(n) >= 0 ? n : 5; }
 function isDataUrl(s) { return typeof s === "string" && s.indexOf("data:") === 0; }
 function isOldDefaultAvatar(av) { return !av || (typeof av === "string" && av.indexOf("data:image/svg+xml") === 0); }
@@ -2493,6 +2573,7 @@ function normMemory(m) {
     date: typeof m.date === "string" && m.date ? m.date : todayStr()
   };
   if (triggers.length) item.triggers = triggers;
+  if (m.source === "auto") item.source = "auto";
   return item;
 }
 function normAnni(a) {
@@ -2540,6 +2621,8 @@ function migrateState(raw) {
   s.cfg.showModelBadge = s.cfg.showModelBadge === undefined ? true : !!s.cfg.showModelBadge;
   s.cfg.autoCompact = s.cfg.autoCompact === undefined ? true : !!s.cfg.autoCompact;
   if (typeof s.cfg.compactModel !== "string") s.cfg.compactModel = "";
+  s.cfg.autoMemory = s.cfg.autoMemory === undefined ? true : !!s.cfg.autoMemory;
+  s.cfg.recall = s.cfg.recall === undefined ? true : !!s.cfg.recall;
   const recRaw = Array.isArray(s.cfg.recentModels) ? s.cfg.recentModels : [];
   const recOut = [];
   const pushRec = m => {
@@ -4813,7 +4896,7 @@ function renderDrawer() {
         <article class="mem-card ${catCls(m.cat)}${m.pinned ? " pinned" : ""}${m.enabled ? "" : " off"}">
           <div class="mem-top">
             <span class="mem-cat">${escapeHtml(m.cat)}</span>
-            <div class="mem-title">${m.pinned ? ic("pin") : ""}<span>${escapeHtml(m.title)}</span></div>
+            <div class="mem-title">${m.pinned ? ic("pin") : ""}<span>${escapeHtml(m.title)}</span></div>${m.source === "auto" ? '<span class="mem-auto">AI 记</span>' : ""}
           </div>
           <div class="mem-content">${escapeHtml(m.content)}</div>
           <div class="mem-foot">
@@ -5160,7 +5243,7 @@ async function runAiMemoryExtract() {
   try {
     const names = speakerNames();
     const transcript = recent.map(m => (m.role === "user" ? names.me : names.her) + "：" + m.text).join("\n");
-    const existing = state.memories.slice(0, 20).map(m => "- " + m.title + "：" + m.content).join("\n") || "（空）";
+    const existing = memoryDedupeList();
     const sys = `你是严谨的长期记忆整理助手。请从下面的双人聊天记录中，提炼 1 到 4 条真正值得长期记住的新事实、彼此约定、个人偏好或重要经历。
 不要重复已有记忆；不要编造聊天里没说过的话。
 严格只输出一个 JSON 数组，不要有任何额外文字或代码块，每个元素格式：
@@ -5611,6 +5694,7 @@ function settingsSnapshot() {
     $("#streamToggle").getAttribute("aria-checked"), $("#costToggle").getAttribute("aria-checked"),
     $("#modelBadgeToggle").getAttribute("aria-checked"), $("#cfgCtx").value,
     $("#compactToggle").getAttribute("aria-checked"), $("#cfgCompactModel").value,
+    $("#autoMemToggle").getAttribute("aria-checked"), $("#recallToggle").getAttribute("aria-checked"),
     curSum === savedSum ? "__synced__" : curSum, $("#cfgTemp").value, $("#cfgEffort").value,
     $("#cfgMaxTokens").value, pendingHer, pendingMine
   ]);
@@ -5644,6 +5728,8 @@ function openSettings() {
   $("#cfgCtx").value = String(clampCtx(c.context_turns));
   $("#compactToggle").setAttribute("aria-checked", c.autoCompact ? "true" : "false");
   $("#cfgCompactModel").value = c.compactModel || "";
+  $("#autoMemToggle").setAttribute("aria-checked", c.autoMemory ? "true" : "false");
+  $("#recallToggle").setAttribute("aria-checked", c.recall ? "true" : "false");
   $("#cfgCompactText").value = (state.compact && state.compact.summary) || "";
   syncCompactSettingsUI();
   $("#cfgTemp").value = String(clampTemp(c.temperature));
@@ -5681,6 +5767,8 @@ function saveSettings() {
     context_turns: clampCtx($("#cfgCtx").value),
     autoCompact: $("#compactToggle").getAttribute("aria-checked") === "true",
     compactModel: $("#cfgCompactModel").value.trim(),
+    autoMemory: $("#autoMemToggle").getAttribute("aria-checked") === "true",
+    recall: $("#recallToggle").getAttribute("aria-checked") === "true",
     stream: $("#streamToggle").getAttribute("aria-checked") === "true",
     showCost: $("#costToggle").getAttribute("aria-checked") === "true",
     showModelBadge: $("#modelBadgeToggle").getAttribute("aria-checked") === "true",
@@ -5697,7 +5785,12 @@ function saveSettings() {
   const prevSummary = (state.compact && state.compact.summary) || "";
   if (editedSummary !== prevSummary) {
     if (!editedSummary) state.compact = defaultCompact();
-    else state.compact = Object.assign(defaultCompact(), state.compact || {}, { summary: editedSummary, updatedAt: Date.now() });
+    else {
+      const chs = parseChapters(editedSummary, state.compact && state.compact.chapters);
+      state.compact = chs.length
+        ? Object.assign(defaultCompact(), state.compact || {}, { summary: renderChapters(chs), chapters: chs, updatedAt: Date.now() })
+        : defaultCompact();
+    }
   }
   compactCooldownUntil = 0;
   modelsCatalog = null; modelsCatalogTs = 0;
@@ -6342,7 +6435,10 @@ let compactRunning = false;
 let compactCooldownUntil = 0;
 
 function compactBatchOf(keep) {
-  return Math.max(12, Math.min(24, Math.round(clampCtx(keep) * 0.6)));
+  const k = clampCtx(keep);
+  // 窗口大时一批多压一些：压缩没那么频繁，长窗口的缓存也能多用几轮
+  if (k > 60) return Math.min(100, Math.round(k * 0.25));
+  return Math.max(12, Math.min(24, Math.round(k * 0.6)));
 }
 function compactTriggerOf(keep) {
   const k = clampCtx(keep);
@@ -6414,11 +6510,11 @@ function buildCompactTranscript(msgs) {
   const me = names.me;
   const her = names.her;
   const valid = msgs.filter(m => m && !String(m.text || "").startsWith("（信号断了"));
-  const capped = valid.length > 80 ? valid.slice(-80) : valid;
+  const capped = valid.length > 200 ? valid.slice(-200) : valid;
   const skipped = valid.length - capped.length;
   const lines = [];
   let chars = 0;
-  const MAX_CHARS = 20000;
+  const MAX_CHARS = 40000;
   let prevDay = "";
   for (let i = capped.length - 1; i >= 0; i--) {
     const m = capped[i];
@@ -6434,24 +6530,101 @@ function buildCompactTranscript(msgs) {
   }
   return { text: lines.join("\n"), skipped: skipped };
 }
+// 按话题翻旧聊天：从窗口之前的旧记录里按关键词找几段相关对话，附在这一轮末尾（缓存断点之后），不进 system
+const RECALL_STOP = new Set("我们 你们 他们 她们 今天 明天 昨天 现在 时候 什么 怎么 这个 那个 就是 还是 但是 因为 所以 可以 没有 不是 一下 一个 觉得 知道 真的 好的 嗯嗯 哈哈 晚安 早安 然后 已经 自己 一起 还有 这样 那样 有点 一点 不要 是不 不会 要是 我的 你的 我也 你也 我在 你在 了吗 的话 好像".split(" "));
+const recallTokCache = new Map();
+function recallTokens(text) {
+  const s = String(text || "").toLowerCase();
+  const out = new Set();
+  (s.match(/[一-鿿]+/g) || []).forEach(run => {
+    for (let i = 0; i + 1 < run.length; i++) {
+      const bg = run.slice(i, i + 2);
+      if (!RECALL_STOP.has(bg)) out.add(bg);
+    }
+  });
+  (s.match(/[a-z0-9]{3,}/g) || []).forEach(w => out.add(w));
+  return out;
+}
+function recallMsgTokens(m) {
+  const key = (m.id || "") + "|" + String(m.text || "").length;
+  let t = recallTokCache.get(key);
+  if (!t) { t = recallTokens(m.text); recallTokCache.set(key, t); }
+  return t;
+}
+function buildRecallNote(startIdx, names) {
+  try {
+    if (!state.cfg.recall) return "";
+    const pool = state.msgs.slice(0, Math.max(0, startIdx || 0));
+    if (pool.length < 10) return "";
+    const users = state.msgs.slice(startIdx).filter(m => m.role === "user" && m.text).slice(-2);
+    const q = recallTokens(users.map(m => m.text).join(" "));
+    if (q.size < 2) return "";
+    // 查询词在旧记录里出现得越少越有分量；太常见的词不算
+    const df = new Map();
+    q.forEach(tk => df.set(tk, 0));
+    pool.forEach(m => {
+      if (!m.text) return;
+      const ts = recallMsgTokens(m);
+      q.forEach(tk => { if (ts.has(tk)) df.set(tk, df.get(tk) + 1); });
+    });
+    const N = pool.length;
+    const w = new Map();
+    df.forEach((d, tk) => { if (d > 0 && d <= Math.max(3, N * 0.05)) w.set(tk, Math.log(1 + N / d)); });
+    if (!w.size) return "";
+    const scored = [];
+    pool.forEach((m, i) => {
+      if (!m.text || String(m.text).startsWith("（信号断了")) return;
+      const ts = recallMsgTokens(m);
+      let sc = 0, hit = 0;
+      w.forEach((wt, tk) => { if (ts.has(tk)) { sc += wt; hit++; } });
+      if (hit >= 2) scored.push({ i: i, sc: sc });
+    });
+    if (!scored.length) return "";
+    scored.sort((a, b) => b.sc - a.sc);
+    const picked = [];
+    for (const s of scored) {
+      if (picked.length >= 3) break;
+      if (picked.some(p => Math.abs(p - s.i) <= 2)) continue;
+      picked.push(s.i);
+    }
+    picked.sort((a, b) => a - b);
+    let budget = 1200;
+    const blocks = [];
+    for (const i of picked) {
+      const seg = pool.slice(Math.max(0, i - 1), i + 2);
+      const day = pool[i].t ? dayOfTs(pool[i].t) : "";
+      const lines = seg.map(m => (m.role === "user" ? names.me : names.her) + "：" + String(messageTextForApi(m, false)).replace(/\s+/g, " ").slice(0, 160));
+      const block = (day ? ("[" + day + "] ") : "") + lines.join("\n");
+      if (block.length > budget) break;
+      budget -= block.length;
+      blocks.push(block);
+    }
+    if (!blocks.length) return "";
+    return "【可能相关的旧聊天（按这几句话里的关键词，从更早的记录里翻到的，只供回忆参考，不一定相关）】\n" + blocks.join("\n\n");
+  } catch (e) {
+    return "";
+  }
+}
+
 function buildChatContext() {
   const keep = clampCtx(state.cfg.context_turns);
   if (!state.cfg.autoCompact) {
     const slice = state.msgs.slice(-keep);
     const merged = mergeConsecutiveMessages(slice);
-    return { sysMsgs: merged, apiMsgs: merged };
+    return { sysMsgs: merged, apiMsgs: merged, startIdx: state.msgs.length - slice.length };
   }
   const anchor = compactAnchorIndex();
   const trigger = compactTriggerOf(keep);
   let rawTail = state.msgs.slice(anchor + 1);
   if (rawTail.length > trigger + 12) rawTail = rawTail.slice(-keep);
+  const startIdx = state.msgs.length - rawTail.length;
   const sysMsgs = mergeConsecutiveMessages(rawTail);
   if (state.compact && state.compact.summary) {
     const cnt = state.compact.count || (anchor >= 0 ? anchor + 1 : 0);
     const prefix = [
       {
         role: "user",
-        text: "【前情提要（以下是更早 " + (cnt > 0 ? (cnt + " 条") : "若干") + "对话的自动压缩摘要，仅供衔接上下文，无需复述）】\n" + state.compact.summary,
+        text: "【前情提要（以下是更早 " + (cnt > 0 ? (cnt + " 条") : "若干") + "对话按时间分章整理的前情，仅供衔接上下文，无需复述）】\n" + state.compact.summary,
         img: null,
         sticker: null
       },
@@ -6462,9 +6635,9 @@ function buildChatContext() {
         sticker: null
       }
     ];
-    return { sysMsgs: sysMsgs, apiMsgs: mergeConsecutiveMessages(prefix.concat(rawTail)) };
+    return { sysMsgs: sysMsgs, apiMsgs: mergeConsecutiveMessages(prefix.concat(rawTail)), startIdx: startIdx };
   }
-  return { sysMsgs: sysMsgs, apiMsgs: sysMsgs };
+  return { sysMsgs: sysMsgs, apiMsgs: sysMsgs, startIdx: startIdx };
 }
 async function runContextCompact(opt) {
   if (compactRunning) return { compacted: false };
@@ -6496,50 +6669,117 @@ async function runContextCompact(opt) {
     const names = speakerNames();
     const me = names.me;
     const her = names.her;
-    const prevSum = (state.compact && state.compact.summary) ? state.compact.summary.trim() : "";
-    const sys = "你是一位严谨的对话上下文压缩助手。请把" + me + "与" + her + "的对话整理成精炼、连贯、可直接续聊的「前情提要」。\n"
+    const prevChs = (state.compact && Array.isArray(state.compact.chapters)) ? state.compact.chapters.slice() : [];
+    const lenCap = Math.min(900, Math.max(220, Math.round(toCompact.length * 10)));
+    const sys = "你是一位严谨的对话记录整理助手。请把下面这一段" + me + "与" + her + "的新对话，写成「前情提要」里新的一章，供以后续聊时回忆。\n"
       + "要求：\n"
-      + "1. 用客观精炼的简体中文，分 2 到 4 个短要点或自然段，总长度控制在 350 到 750 字以内；\n"
-      + "2. 重点保留：关键事实与时间线、具体聊过的话题与结论、双方的情绪气氛与相处进展、尚未聊完的悬念或刚做出的约定；\n"
-      + "3. 如有「原有前情提要」，请将其与「新增待压缩对话」自然合并去重，删去过时的寒暄流水账，保留仍然重要的脉络；\n"
-      + "4. 严格依据给定记录，绝不编造未发生的事；不要输出标题、开场白、Markdown 代码块或 ||| 分隔符，直接输出提要正文；\n"
-      + "5. 分清主客：记录里「" + me + "」是用户本人，「" + her + "」是 AI 角色；每行里的「我」指该行的说话人，「你」指另一方。"
-      + "提要里一律用「" + me + "」「" + her + "」称呼双方，不要用「我」「你」或单独的「他」「她」指代他们俩；转述每件事之前先看清是谁说的、谁做的，绝不能把两人的经历、情绪和承诺写反；\n"
-      + "6. 原有前情提要如果和新增对话在“谁说的、谁做的”上对不上，以新增对话的原始记录为准并改正。";
-    const userText = (prevSum ? ("【原有前情提要】\n" + prevSum + "\n\n") : "")
-      + "【新增待压缩对话（共 " + toCompact.length + " 条" + (built.skipped > 0 ? ("，已节选较近部分") : "") + "）】\n"
-      + speakerRule(names) + "\n" + built.text + "\n\n请输出更新后的前情提要正文。";
+      + "1. 只写这一段新对话里发生的事，不要复述「前文」里已有的内容；用客观精炼的简体中文，按时间顺序写成 1 到 3 个自然段，" + lenCap + " 字以内；\n"
+      + "2. 重点保留：具体发生的事和时间、聊过的话题与结论、双方的情绪和相处进展、刚做出的约定和没聊完的悬念；\n"
+      + "3. 严格依据给定记录，绝不编造未发生的事；不要输出标题、章节号、日期标签、开场白、Markdown 代码块或 ||| 分隔符，直接输出这一章的正文；\n"
+      + "4. 分清主客：记录里「" + me + "」是用户本人，「" + her + "」是 AI 角色；每行里的「我」指该行的说话人，「你」指另一方。"
+      + "一律用「" + me + "」「" + her + "」称呼双方，不要用「我」「你」或单独的「他」「她」指代他们俩；转述每件事之前先看清是谁说的、谁做的，绝不能把两人的经历、情绪和承诺写反。";
+    const recentChs = prevChs.slice(-2);
+    const userText = (recentChs.length ? ("【前文（最近的前情，只读，用来衔接人物和事情，不要复述）】\n" + renderChapters(recentChs) + "\n\n") : "")
+      + "【这一段新对话（共 " + toCompact.length + " 条" + (built.skipped > 0 ? "，已节选较近部分" : "") + "）】\n"
+      + speakerRule(names) + "\n" + built.text + "\n\n请输出这一章的正文。";
     const compactCfg = buildCompactCfg(baseCfg);
     let cUsage = null;
     const raw = await callLLMRaw(sys, [{ role: "user", text: userText }], {
       cfgOverride: compactCfg,
       stream: false,
-      maxTokens: 1200,
+      maxTokens: 2000,
       temperature: 0.3,
       signal: o.signal,
       onUsage: u => { cUsage = u; }
     });
-    const cleaned = String(raw || "")
-      .replace(/^```[\w-]*\s*|\s*```$/g, "")
-      .replace(/^(?:#+\s*)?(?:更新后的)?前情提要[：:\s]*/i, "")
-      .replace(/\s*\|\|\|\s*/g, "\n")
-      .trim();
+    logHelperCost(cUsage, "compact", compactCfg.model);
+    const cleaned = cleanSummaryText(raw);
     if (!cleaned || cleaned === "……" || cleaned.length < 10) throw new Error("摘要返回为空");
     const lastMsg = toCompact[toCompact.length - 1];
+    const nextNo = prevChs.reduce((mx, ch) => Math.max(mx, ch.kind === "chapter" ? ch.no : 0), 0) + 1;
+    let chs = prevChs.concat([{ kind: "chapter", no: nextNo, from: toCompact[0].t || 0, to: lastMsg.t || Date.now(), text: cleaned }]);
+    try {
+      const folded = await foldOldChapters(chs, compactCfg, o.signal, names);
+      if (folded) chs = folded;
+    } catch (fe) { /* 合并远期回忆失败就先不合并，下次压缩再试 */ }
     state.compact = {
-      summary: cleaned,
+      summary: renderChapters(chs),
+      chapters: chs,
       untilId: lastMsg.id,
       untilT: lastMsg.t || Date.now(),
       count: anchor + 1 + toCompact.length,
       updatedAt: Date.now()
     };
     save();
-    logHelperCost(cUsage, "compact", compactCfg.model);
-    return { compacted: true, added: toCompact.length, total: state.compact.count, summary: cleaned };
+    if (state.cfg.autoMemory) autoMemoryFromBatch(built.text, names).catch(() => {});
+    return { compacted: true, added: toCompact.length, total: state.compact.count, summary: state.compact.summary };
   } finally {
     compactRunning = false;
   }
 }
+// 章节总字数或章数超了，就把最早的几章（最新 4 章不动）并成一段「远期回忆」
+async function foldOldChapters(chs, cfg, signal, names) {
+  const total = chs.reduce((n, ch) => n + ch.text.length, 0);
+  if (total <= CHAPTER_CHAR_BUDGET && chs.length <= CHAPTER_MAX) return null;
+  const target = CHAPTER_CHAR_BUDGET * 0.6;
+  let rest = total, k = 0;
+  while (k < chs.length - 4 && (rest > target || chs.length - k > CHAPTER_MAX * 0.6)) { rest -= chs[k].text.length; k++; }
+  if (k < 2) return null;
+  const olds = chs.slice(0, k);
+  const sys = "你是一位严谨的对话记录整理助手。下面是" + names.me + "与" + names.her + "较早的几段前情（按时间顺序）。"
+    + "请把它们合并成一段「远期回忆」，保留最重要的长期脉络：重要事件和大致时间、关系的进展、长期约定、反复出现的话题和习惯；琐碎细节可以删掉。\n"
+    + "要求：用客观精炼的简体中文写成 2 到 5 个自然段，1500 字以内；严格依据给定内容，不要编造；不要输出标题、开场白或 Markdown；"
+    + "一律用「" + names.me + "」「" + names.her + "」称呼双方，不要用「我」「你」「他」「她」指代他们俩，别把两人的事写反。";
+  let fUsage = null;
+  const raw = await callLLMRaw(sys, [{ role: "user", text: renderChapters(olds) + "\n\n请输出合并后的远期回忆正文。" }], {
+    cfgOverride: cfg, stream: false, maxTokens: 3000, temperature: 0.3, signal: signal, onUsage: u => { fUsage = u; }
+  });
+  logHelperCost(fUsage, "compact", cfg.model);
+  const text = cleanSummaryText(raw);
+  if (!text || text.length < 30) return null;
+  const far = { kind: "far", no: 0, from: olds[0].from || 0, to: olds[olds.length - 1].to || 0, text: text };
+  return [far].concat(chs.slice(k));
+}
+
+function memKey(s) { return String(s || "").replace(/[\s，。！？、,.!?:：；;“”"'（）()【】\[\]-]/g, "").toLowerCase(); }
+function memoryDedupeList() {
+  return (state.memories || []).slice(0, 200).map(m => "- " + m.title + "：" + String(m.content || "").slice(0, 60)).join("\n") || "（空）";
+}
+// 压缩时顺便沉淀长期记忆：从刚压进前情的那批对话里提炼 0～4 条，直接收进记忆库并标「AI 记」
+async function autoMemoryFromBatch(transcript, names) {
+  if (!state.cfg.key || !state.cfg.url || !transcript) return;
+  const sys = "你是严谨的长期记忆整理助手。请从下面这段双人聊天记录里，提炼 0 到 4 条真正值得长期记住的新事实、彼此约定、个人偏好或重要经历；没有就输出空数组 []。\n"
+    + "不要重复已有记忆，也不要记一次性的寒暄和琐事；不要编造聊天里没说过的话。\n"
+    + "严格只输出一个 JSON 数组，不要有任何额外文字或代码块，每个元素格式：\n"
+    + '{"title":"不超过14字的标题","cat":"核心约定|彼此偏好|重要往事|日常碎片","content":"1到2句简洁准确的客观陈述","keys":["只有日常碎片需要：2到4个触发关键词"]}';
+  const userPrompt = speakerRule(names)
+    + "\ncontent 里一律写明主语（用「" + names.me + "」或「" + names.her + "」），不要用「我」「你」「他」「她」，别把两人的事实、偏好和约定写反。"
+    + "\n\n【已有记忆】\n" + memoryDedupeList() + "\n\n【聊天记录】\n" + transcript;
+  let usage = null;
+  const raw = await callLLMRaw(sys, [{ role: "user", text: userPrompt }], { stream: false, maxTokens: 1200, temperature: 0.3, effort: "", onUsage: u => { usage = u; } });
+  logHelperCost(usage, "memory");
+  const mm = String(raw || "").match(/\[[\s\S]*\]/);
+  let arr = [];
+  try { arr = mm ? JSON.parse(mm[0]) : []; } catch (e) { arr = []; }
+  const seen = new Set();
+  (state.memories || []).forEach(m => { seen.add(memKey(m.title)); seen.add(memKey(m.content)); });
+  const added = [];
+  (Array.isArray(arr) ? arr : []).slice(0, 4).forEach(x => {
+    if (!x || typeof x !== "object") return;
+    const keys = Array.isArray(x.keys) ? x.keys : [];
+    const item = normMemory(Object.assign({}, x, { triggers: x.cat === "日常碎片" ? keys : [], source: "auto" }));
+    if (!item) return;
+    const k1 = memKey(item.title), k2 = memKey(item.content);
+    if (!k2 || seen.has(k1) || seen.has(k2)) return;
+    seen.add(k1); seen.add(k2);
+    added.push(item);
+  });
+  if (!added.length) return;
+  state.memories = added.concat(state.memories || []);
+  save();
+  showToast("从刚收进前情的对话里记下了 " + added.length + " 条新记忆（记忆库里标着「AI 记」）");
+}
+
 function updateCompactHint() {
   const el = $("#compactSummaryHint");
   if (!el) return;
@@ -6549,7 +6789,8 @@ function updateCompactHint() {
   const c = state.compact;
   if (c && c.summary) {
     const cnt = c.count || (compactAnchorIndex() + 1);
-    el.textContent = "已压缩 " + cnt + " 条（" + c.summary.length + " 字）· 待攒 " + tailCnt + "/" + trigger + " 条";
+    const chN = (Array.isArray(c.chapters) && c.chapters.length) || 1;
+    el.textContent = "已压缩 " + cnt + " 条 · " + chN + " 段（" + c.summary.length + " 字）· 待攒 " + tailCnt + "/" + trigger + " 条";
   } else {
     el.textContent = "攒满 " + trigger + " 条自动把最早 " + compactBatchOf(keep) + " 条压成提要（当前 " + tailCnt + "/" + trigger + "）";
   }
@@ -7139,7 +7380,7 @@ async function triggerReply(opt) {
 
     const llmOpt = {
       cache: true,
-      tail: buildTurnNotes(ctx.sysMsgs, searchAddon),
+      tail: buildTurnNotes(ctx.sysMsgs, [searchAddon, buildRecallNote(ctx.startIdx, speakerNames())].filter(Boolean).join("\n")),
       stream: !!state.cfg.stream,
       signal: activeAbort.signal,
       nativeSearch: useNativeSearch,
@@ -7551,6 +7792,12 @@ function bindEvents() {
     const cur = $("#compactToggle").getAttribute("aria-checked") === "true";
     $("#compactToggle").setAttribute("aria-checked", cur ? "false" : "true");
     syncCompactSettingsUI();
+  });
+  ["#autoMemToggle", "#recallToggle"].forEach(sel => {
+    $(sel).addEventListener("click", () => {
+      const cur = $(sel).getAttribute("aria-checked") === "true";
+      $(sel).setAttribute("aria-checked", cur ? "false" : "true");
+    });
   });
   $("#cfgCtx").addEventListener("change", updateCompactHint);
   $("#compactNowBtn").addEventListener("click", onManualCompactClick);
