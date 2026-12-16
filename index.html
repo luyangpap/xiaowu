@@ -4942,14 +4942,16 @@ async function runDiaryWrite() {
   if (drawerTab === "diary") renderDrawer();
   try {
     const me = state.profile.myName || "他";
-    const transcript = todays.slice(-80).map(m => (m.role === "user" ? me : herName()) + "：" + messageTextForApi(m, false).slice(0, 300)).join("\n");
+    const names = speakerNames();
+    const transcript = todays.slice(-80).map(m => (m.role === "user" ? names.me : names.her) + "：" + messageTextForApi(m, false).slice(0, 300)).join("\n");
     const sys = expandMacros(state.cfg.prompt || DEFAULT_PROMPT)
       + "\n\n【当前身份设定】你在这间小屋里的名字是「" + herName() + "」。"
       + "\n\n【现在要做的事】这不是聊天回复。一天快结束了，你独自翻开自己的书页写日记，这一页只给" + me + "一个人看。"
       + "\n要求：第一人称，保持你平时的口吻和性格；150 到 300 字；记下今天聊天里让你在意的一两句话或一件小事，写出你当时没说出口的真实感受；"
-      + "只能依据下面的聊天记录，不要编造没发生过的事；不要用 ||| 分隔，不要写标题、日期或任何前缀，直接输出正文。";
+      + "只能依据下面的聊天记录，不要编造没发生过的事；不要用 ||| 分隔，不要写标题、日期或任何前缀，直接输出正文。"
+      + "\n记录里冒号前是说话人：「" + names.her + "」是你自己说过的话，「" + names.me + "」是" + me + "说的话；每行里的「我」指这一行的说话人。别把你们俩说的话、做的事弄反。";
     let dUsage = null;
-    const raw = await callLLMRaw(sys, [{ role: "user", text: "【今天的聊天记录】\n" + transcript + "\n\n请写下今天的书页。" }], { stream: false, maxTokens: 1500, temperature: 0.85, effort: "light", onUsage: u => { dUsage = u; } });
+    const raw = await callLLMRaw(sys, [{ role: "user", text: "【今天的聊天记录】\n" + transcript + "\n\n请写下今天的书页。" }], { stream: false, maxTokens: 1500, temperature: 0.85, effort: "", onUsage: u => { dUsage = u; } });
     const text = String(raw || "").replace(/\s*\|\|\|\s*/g, "\n").replace(/\[表情:[^\]]*\]/g, "").trim();
     if (!text || text === "……") throw new Error("没有写出内容");
     state.diary = state.diary.filter(d => d.date !== today);
@@ -5156,15 +5158,18 @@ async function runAiMemoryExtract() {
   const btn = $("#aiExtractMemBtn");
   if (btn) { btn.disabled = true; btn.innerHTML = ic("sparkle") + "<span>正在翻阅近期聊天提炼记忆…<small>稍等一下，别催</small></span>"; }
   try {
-    const transcript = recent.map(m => (m.role === "user" ? "他" : herName()) + "：" + m.text).join("\n");
+    const names = speakerNames();
+    const transcript = recent.map(m => (m.role === "user" ? names.me : names.her) + "：" + m.text).join("\n");
     const existing = state.memories.slice(0, 20).map(m => "- " + m.title + "：" + m.content).join("\n") || "（空）";
     const sys = `你是严谨的长期记忆整理助手。请从下面的双人聊天记录中，提炼 1 到 4 条真正值得长期记住的新事实、彼此约定、个人偏好或重要经历。
 不要重复已有记忆；不要编造聊天里没说过的话。
 严格只输出一个 JSON 数组，不要有任何额外文字或代码块，每个元素格式：
 {"title":"不超过14字的标题","cat":"核心约定|彼此偏好|重要往事|日常碎片","content":"1到2句简洁准确的客观陈述"}`;
-    const userPrompt = "【已有记忆】\n" + existing + "\n\n【近期聊天】\n" + transcript;
+    const userPrompt = speakerRule(names)
+      + "\ncontent 里一律写明主语（用「" + names.me + "」或「" + names.her + "」），不要用「我」「你」「他」「她」，别把两人的事实、偏好和约定写反。"
+      + "\n\n【已有记忆】\n" + existing + "\n\n【近期聊天】\n" + transcript;
     let exUsage = null;
-    const raw = await callLLMRaw(sys, [{ role: "user", text: userPrompt }], { stream: false, maxTokens: 900, temperature: 0.3, effort: "light", onUsage: u => { exUsage = u; } });
+    const raw = await callLLMRaw(sys, [{ role: "user", text: userPrompt }], { stream: false, maxTokens: 900, temperature: 0.3, effort: "", onUsage: u => { exUsage = u; } });
     logHelperCost(exUsage, "memory");
     const m = raw.match(/\[[\s\S]*\]/);
     const arr = m ? JSON.parse(m[0]) : [];
@@ -6392,9 +6397,22 @@ function buildCompactCfg(baseCfg) {
     stream: false
   });
 }
+// 给辅助任务（压缩、记忆提取、日记）看的聊天记录：说话人用固定名字，不用「他」这种代词当标签，并讲清谁是谁
+function speakerNames() {
+  const me = String((state.profile && state.profile.myName) || "").trim() || "用户";
+  let her = String(herName() || "").trim() || "她";
+  if (her === me) her = her + "（AI）";
+  return { me: me, her: her };
+}
+function speakerRule(sp) {
+  return "【说话人】记录里每行冒号前是说这句话的人：「" + sp.me + "」是用户本人（真人），「" + sp.her + "」是小屋里的 AI 角色。"
+    + "每行里的「我」指这一行的说话人，「你」指另一方。";
+}
+
 function buildCompactTranscript(msgs) {
-  const me = (state.profile && state.profile.myName) || "他";
-  const her = herName();
+  const names = speakerNames();
+  const me = names.me;
+  const her = names.her;
   const valid = msgs.filter(m => m && !String(m.text || "").startsWith("（信号断了"));
   const capped = valid.length > 80 ? valid.slice(-80) : valid;
   const skipped = valid.length - capped.length;
@@ -6475,18 +6493,22 @@ async function runContextCompact(opt) {
 
   compactRunning = true;
   try {
-    const me = (state.profile && state.profile.myName) || "他";
-    const her = herName();
+    const names = speakerNames();
+    const me = names.me;
+    const her = names.her;
     const prevSum = (state.compact && state.compact.summary) ? state.compact.summary.trim() : "";
     const sys = "你是一位严谨的对话上下文压缩助手。请把" + me + "与" + her + "的对话整理成精炼、连贯、可直接续聊的「前情提要」。\n"
       + "要求：\n"
       + "1. 用客观精炼的简体中文，分 2 到 4 个短要点或自然段，总长度控制在 350 到 750 字以内；\n"
       + "2. 重点保留：关键事实与时间线、具体聊过的话题与结论、双方的情绪气氛与相处进展、尚未聊完的悬念或刚做出的约定；\n"
       + "3. 如有「原有前情提要」，请将其与「新增待压缩对话」自然合并去重，删去过时的寒暄流水账，保留仍然重要的脉络；\n"
-      + "4. 严格依据给定记录，绝不编造未发生的事；不要输出标题、开场白、Markdown 代码块或 ||| 分隔符，直接输出提要正文。";
+      + "4. 严格依据给定记录，绝不编造未发生的事；不要输出标题、开场白、Markdown 代码块或 ||| 分隔符，直接输出提要正文；\n"
+      + "5. 分清主客：记录里「" + me + "」是用户本人，「" + her + "」是 AI 角色；每行里的「我」指该行的说话人，「你」指另一方。"
+      + "提要里一律用「" + me + "」「" + her + "」称呼双方，不要用「我」「你」或单独的「他」「她」指代他们俩；转述每件事之前先看清是谁说的、谁做的，绝不能把两人的经历、情绪和承诺写反；\n"
+      + "6. 原有前情提要如果和新增对话在“谁说的、谁做的”上对不上，以新增对话的原始记录为准并改正。";
     const userText = (prevSum ? ("【原有前情提要】\n" + prevSum + "\n\n") : "")
       + "【新增待压缩对话（共 " + toCompact.length + " 条" + (built.skipped > 0 ? ("，已节选较近部分") : "") + "）】\n"
-      + built.text + "\n\n请输出更新后的前情提要正文。";
+      + speakerRule(names) + "\n" + built.text + "\n\n请输出更新后的前情提要正文。";
     const compactCfg = buildCompactCfg(baseCfg);
     let cUsage = null;
     const raw = await callLLMRaw(sys, [{ role: "user", text: userText }], {
@@ -6494,7 +6516,6 @@ async function runContextCompact(opt) {
       stream: false,
       maxTokens: 1200,
       temperature: 0.3,
-      effort: "light",
       signal: o.signal,
       onUsage: u => { cUsage = u; }
     });
