@@ -1913,6 +1913,14 @@
                 <option value="400">400 条（超长记性，费用略高）</option>
               </select>
             </div>
+            <div class="field">
+              <label class="flabel" for="cfgCacheTtl">上下文缓存保留时长</label>
+              <select id="cfgCacheTtl" class="input">
+                <option value="1h">1 小时（推荐，隔一会儿再回也能命中）</option>
+                <option value="5m">5 分钟（总是连着聊时略省）</option>
+              </select>
+              <p class="ftip">只对 Claude 原生格式生效。1 小时档写入缓存的单价是 5 分钟档的 1.6 倍，但隔 5 到 60 分钟再回消息时不用整段重写，通常更省。</p>
+            </div>
             <button class="toggle-row" id="compactToggle" type="button" role="switch" aria-checked="true">
               <span>自动分段压缩上下文<small id="compactSummaryHint">攒满一批旧对话自动压成前情提要，不断片且保缓存</small></span>
               <span class="track" aria-hidden="true"><span class="knob"></span></span>
@@ -2554,6 +2562,7 @@ function defaultState() {
       temperature: 0.8,
       stream: true,
       context_turns: 20,
+      cacheTtl: "1h",
       autoCompact: true,
       compactModel: "",
       autoMemory: true,
@@ -2656,6 +2665,7 @@ function migrateState(raw) {
   s.cfg.max_tokens = clampMT(s.cfg.max_tokens);
   s.cfg.temperature = clampTemp(s.cfg.temperature);
   s.cfg.context_turns = clampCtx(s.cfg.context_turns);
+  s.cfg.cacheTtl = s.cfg.cacheTtl === "5m" ? "5m" : "1h";
   s.cfg.stream = s.cfg.stream === undefined ? true : !!s.cfg.stream;
   s.cfg.customPresets = Array.isArray(s.cfg.customPresets)
     ? s.cfg.customPresets.filter(x => x && x.id && x.name).map(x => ({
@@ -5870,7 +5880,7 @@ function settingsSnapshot() {
     $("#webSearchToggle").getAttribute("aria-checked"), $("#cfgSearchProvider").value,
     $("#cfgSearchKey").value, $("#cfgSearchMax").value, $("#cfgSearchUrl").value,
     $("#streamToggle").getAttribute("aria-checked"), $("#costToggle").getAttribute("aria-checked"),
-    $("#modelBadgeToggle").getAttribute("aria-checked"), $("#cfgCtx").value,
+    $("#modelBadgeToggle").getAttribute("aria-checked"), $("#cfgCtx").value, $("#cfgCacheTtl").value,
     $("#compactToggle").getAttribute("aria-checked"), $("#cfgCompactModel").value,
     $("#autoMemToggle").getAttribute("aria-checked"), $("#recallToggle").getAttribute("aria-checked"),
     curSum === savedSum ? "__synced__" : curSum, $("#cfgTemp").value, $("#cfgEffort").value,
@@ -5904,6 +5914,7 @@ function openSettings() {
   $("#modelBadgeToggle").setAttribute("aria-checked", c.showModelBadge ? "true" : "false");
   updateCostSummary();
   $("#cfgCtx").value = String(clampCtx(c.context_turns));
+  $("#cfgCacheTtl").value = c.cacheTtl === "5m" ? "5m" : "1h";
   $("#compactToggle").setAttribute("aria-checked", c.autoCompact ? "true" : "false");
   $("#cfgCompactModel").value = c.compactModel || "";
   $("#autoMemToggle").setAttribute("aria-checked", c.autoMemory ? "true" : "false");
@@ -5943,6 +5954,7 @@ function saveSettings() {
     max_tokens: clampMT($("#cfgMaxTokens").value),
     temperature: clampTemp($("#cfgTemp").value),
     context_turns: clampCtx($("#cfgCtx").value),
+    cacheTtl: $("#cfgCacheTtl").value === "5m" ? "5m" : "1h",
     autoCompact: $("#compactToggle").getAttribute("aria-checked") === "true",
     compactModel: $("#cfgCompactModel").value.trim(),
     autoMemory: $("#autoMemToggle").getAttribute("aria-checked") === "true",
@@ -6514,7 +6526,8 @@ function costOf(u, p) {
   if (!u) return null;
   if (typeof u.cost === "number") return u.cost;
   if (!p) return null;
-  return ((u.inp || 0) * p.in + (u.cw || 0) * p.cw + (u.cr || 0) * p.cr + (u.out || 0) * p.out) / 1e6;
+  const cwPrice = u.ttl === "1h" ? p.cw * 1.6 : p.cw;
+  return ((u.inp || 0) * p.in + (u.cw || 0) * cwPrice + (u.cr || 0) * p.cr + (u.out || 0) * p.out) / 1e6;
 }
 function dayOfTs(t) { const p = shParts(new Date(t)); return toDateStr(p.y, p.m, p.d); }
 function logCost(cost, kind) {
@@ -6549,7 +6562,7 @@ function makeReceipt(m) {
   bits.push(typeof u.cost === "number" ? ("本轮 <b>" + fmtUSD(u.cost) + "</b>") : "本轮单价未取到");
   let inTxt = "输入 " + fmtTok(totalIn);
   if (u.cr) inTxt += "（缓存命中 " + pct + "%）";
-  else if (u.cw) inTxt += "（写入缓存）";
+  else if (u.cw) inTxt += u.ttl === "1h" ? "（写入 1 小时缓存）" : "（写入缓存）";
   bits.push(inTxt);
   bits.push("输出 " + fmtTok(u.out || 0));
   if (typeof u.dayTotal === "number" && u.dayTotal > 0) bits.push("当日累计 " + fmtUSD(u.dayTotal));
@@ -7260,16 +7273,18 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
   });
   const plan = claudeEffortPlan(model, effort);
   const asBlocks = c => (typeof c === "string" ? [{ type: "text", text: c }] : c);
+  // 缓存保留时长：1 小时档写入贵一些，但隔一会儿再回不用整段重写（2026-12-18 实测 Requesty 认 ttl: "1h"）
+  const cacheCtl = () => (cfg.cacheTtl === "5m" ? { type: "ephemeral" } : { type: "ephemeral", ttl: "1h" });
   const lastMsg = messages[messages.length - 1];
   const tailOnUser = !!(tailText && lastMsg && lastMsg.role === "user");
   if (useCache && lastMsg && lastMsg.role === "user") {
     // 断点 3：本轮用户正文；断点 2：上一轮用户正文（上一轮的缓存写在这里，保证本轮接得上）
     lastMsg.content = asBlocks(lastMsg.content);
-    lastMsg.content[lastMsg.content.length - 1].cache_control = { type: "ephemeral" };
+    lastMsg.content[lastMsg.content.length - 1].cache_control = cacheCtl();
     for (let i = messages.length - 2; i >= 0; i--) {
       if (messages[i].role !== "user") continue;
       messages[i].content = asBlocks(messages[i].content);
-      messages[i].content[messages[i].content.length - 1].cache_control = { type: "ephemeral" };
+      messages[i].content[messages[i].content.length - 1].cache_control = cacheCtl();
       break;
     }
   }
@@ -7279,7 +7294,7 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
   }
   const sysText = (tailText && !tailOnUser) ? (sysRule + "\n" + tailText) : sysRule;
   // 断点 1：人设、常驻记忆与资料（每轮会变的内容都在断点之后）
-  const system = useCache ? [{ type: "text", text: sysText, cache_control: { type: "ephemeral" } }] : sysText;
+  const system = useCache ? [{ type: "text", text: sysText, cache_control: cacheCtl() }] : sysText;
   const body = { model: model, max_tokens: Math.min(MT_MAX, maxTokens + plan.room), system: system, messages: messages, stream: wantStream };
   if (plan.sampling && !plan.thinking) body.temperature = Math.min(1, temp);
   if (plan.native) {
@@ -7563,7 +7578,7 @@ async function triggerReply(opt) {
       signal: activeAbort.signal,
       nativeSearch: useNativeSearch,
       onSources: list => pushUniqueSources(searchSources, list),
-      onUsage: u => { turnUsage = u; },
+      onUsage: u => { turnUsage = (u && state.cfg.fmt === "claude" && state.cfg.cacheTtl !== "5m") ? Object.assign({}, u, { ttl: "1h" }) : u; },
       onStop: s => { turnStop = s; },
       onPhase: onPhase
     };
