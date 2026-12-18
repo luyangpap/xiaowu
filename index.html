@@ -102,7 +102,7 @@
     --line: rgba(255, 222, 180, .08); --line-2: rgba(255, 222, 180, .16);
     --accent: #EDA661; --accent-2: #D9AE62; --accent-soft: rgba(237, 166, 97, .13);
     --accent-grad: linear-gradient(135deg, #EEA862 0%, #C66A2C 100%);
-    --her-bg: #261D16; --me-bg: linear-gradient(140deg, #714728 0%, #57341C 100%); --me-text: #F8EADA;
+    --her-bg: #261D16; --me-bg: linear-gradient(140deg, rgba(237, 166, 97, .38) 0%, rgba(205, 122, 62, .27) 100%); --me-text: #F8EADA;
     --memo-0: #3A301F; --memo-1: #3B2A22; --memo-2: #2C3326; --memo-3: #352C24; --memo-text: #EFE3D0;
     --tape: rgba(217, 174, 98, .26);
     --c0: #EDA661; --c1: #84B6A1; --c2: #E28F86; --c3: #A6ACC9;
@@ -374,6 +374,18 @@
   .room-orn { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; color: var(--text3); font-size: 11px; letter-spacing: .3em; }
   .room-orn::before, .room-orn::after { content: ""; width: 34px; height: 1px; background: linear-gradient(90deg, transparent, var(--line-2)); }
   .room-orn::after { transform: scaleX(-1); }
+  /* 聊天多了以后，顶部房间卡缩成一条 */
+  .room-card.slim { display: flex; align-items: center; gap: 11px; margin: 8px 4px 4px; padding: 10px 14px; text-align: left; border-radius: 18px; }
+  .room-card.slim::before, .room-card.slim::after { display: none; }
+  .room-card.slim .room-emblem { width: 36px; height: 36px; margin: 0; flex-shrink: 0; }
+  .room-card.slim .room-emblem img { width: 36px; height: 36px; border-width: 2px; box-shadow: 0 0 0 1px var(--accent-2); }
+  .room-card.slim .room-emblem .ic { width: 15px; height: 15px; right: -4px; bottom: -3px; padding: 1px; }
+  .room-card.slim .room-txt { flex: 1; min-width: 0; }
+  .room-card.slim .room-title { font-size: 14.5px; letter-spacing: .14em; padding-left: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room-card.slim .room-sub { margin-top: 1px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room-card.slim .room-sub strong { font-size: 12.5px; }
+  .room-card.slim .room-orn { margin: 0; flex-shrink: 0; letter-spacing: .06em; font-size: 11px; }
+  .room-card.slim .room-orn::before, .room-card.slim .room-orn::after { display: none; }
 
   .intro, .divider {
     display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -421,6 +433,19 @@
   .row.me .bubble {
     background: var(--me-bg); color: var(--me-text);
     border-radius: 20px 6px 20px 20px; box-shadow: var(--shadow-sm), 0 1px 0 rgba(255, 255, 255, .25) inset;
+  }
+  /* 暗色主题：我方气泡更通透，内嵌代码块不再是一块黑 */
+  body.theme-night .row.me .bubble, body.theme-ink .row.me .bubble, body.theme-dusk .row.me .bubble {
+    border: 1px solid rgba(255, 236, 214, .09); box-shadow: var(--shadow-sm), 0 1px 0 rgba(255, 240, 225, .08) inset;
+  }
+  body.theme-night .row.me .bubble .md-codeblock, body.theme-ink .row.me .bubble .md-codeblock, body.theme-dusk .row.me .bubble .md-codeblock {
+    background: rgba(0, 0, 0, .16); border-color: rgba(255, 236, 214, .10); color: var(--me-text);
+  }
+  body.theme-night .row.me .bubble .md-code-head, body.theme-ink .row.me .bubble .md-code-head, body.theme-dusk .row.me .bubble .md-code-head {
+    border-bottom-color: rgba(255, 236, 214, .08); color: var(--me-text); opacity: .72;
+  }
+  body.theme-night .row.me .bubble .md-copy-btn, body.theme-ink .row.me .bubble .md-copy-btn, body.theme-dusk .row.me .bubble .md-copy-btn {
+    background: rgba(255, 236, 214, .07); border-color: rgba(255, 236, 214, .12); color: var(--me-text);
   }
   .bubble:active { transform: scale(.985); }
   .bubble.streaming::after {
@@ -921,6 +946,34 @@
   .mem-ai-btn:disabled { opacity: .7; cursor: wait; }
   .mem-ai-btn:disabled .ic { animation: slowSpin 2s linear infinite; }
   .mem-stats { display: flex; gap: 8px; }
+  .mem-statline { margin: -2px 2px 0; font-size: 11.5px; color: var(--text3); letter-spacing: .02em; }
+  .mem-statline b { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* 记忆库里的「记忆条目 / 前情章节」切换 */
+  .mem-views { display: flex; gap: 4px; padding: 3px; margin-bottom: 12px; border-radius: 13px; background: var(--card-2); border: 1px solid var(--line); }
+  .mem-view { flex: 1; height: 32px; border-radius: 10px; font-size: 12.5px; color: var(--text2); display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+  .mem-view span { font-size: 11px; color: var(--text3); font-variant-numeric: tabular-nums; }
+  .mem-view.on { background: var(--card); color: var(--text); font-weight: 600; box-shadow: var(--shadow-sm); }
+  .mem-view.on span { color: var(--accent); }
+  /* 前情章节：时间线卡片 */
+  .ch-head { font-size: 11.5px; color: var(--text3); margin: 0 2px 12px; line-height: 1.6; }
+  .ch-head b { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ch-list { position: relative; display: flex; flex-direction: column; gap: 12px; padding-left: 16px; }
+  .ch-list::before { content: ""; position: absolute; left: 4px; top: 14px; bottom: 14px; width: 1.5px; border-radius: 2px; background: linear-gradient(var(--accent-2), var(--line-2)); opacity: .6; }
+  .ch-card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 11px 13px 9px; box-shadow: var(--shadow-sm); }
+  .ch-card::before { content: ""; position: absolute; left: -16px; top: 15px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--bg); }
+  .ch-card.far { background: linear-gradient(160deg, var(--accent-soft), transparent 60%), var(--card); }
+  .ch-card.far::before { background: var(--bg); border: 1.5px solid var(--accent-2); width: 8px; height: 8px; }
+  .ch-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+  .ch-no { font-family: var(--serif); font-weight: 600; font-size: 14px; letter-spacing: .08em; }
+  .ch-card.far .ch-no { color: var(--accent); }
+  .ch-date { font-size: 11px; color: var(--text3); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+  .ch-text { font-size: 13.5px; line-height: 1.68; color: var(--text); white-space: pre-wrap; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+  .ch-card.open .ch-text { display: block; }
+  .ch-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line-2); }
+  .ch-len { font-size: 11px; color: var(--text3); font-variant-numeric: tabular-nums; }
+  .ch-edit { width: 100%; min-height: 150px; font-size: 13.5px; line-height: 1.65; resize: vertical; }
+  .ch-edit-ops { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  .divider.compact-mark { cursor: pointer; }
   .mem-stat { flex: 1; padding: 8px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
   .mem-stat strong { display: block; font-family: var(--serif); font-size: 18px; line-height: 1.2; color: var(--accent); }
   .mem-stat span { font-size: 11px; color: var(--text2); }
@@ -1321,6 +1374,7 @@
     background: var(--card-2); border-left: 3px solid var(--accent);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  .act-meta { margin: -6px 4px 12px; font-size: 11.5px; color: var(--text3); text-align: center; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
   .react-row { display: flex; justify-content: center; gap: 12px; margin-bottom: 14px; }
   .react-opt {
     position: relative; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
@@ -2008,6 +2062,7 @@
     <div class="mask" data-close="msgAction"></div>
     <div class="action-sheet" role="dialog" aria-modal="true" aria-label="消息操作">
       <div class="act-preview" id="actPreview"></div>
+      <div class="act-meta" id="actMeta" hidden></div>
       <div class="react-row" id="reactRow" role="group" aria-label="表态"></div>
       <div class="act-grid" id="actGrid"></div>
     </div>
@@ -2271,7 +2326,7 @@ const ANNI_KINDS = [
 ];
 const THEMES = [
   { id: "paper", label: "奶油羊皮纸", dark: false, meta: "#F5EEE2", m: { bg: "#F5EEE2", bar: "#FBF7F0", glow: "rgba(255,190,120,.55)", card: "#FFFDF9", me: "#F1CB9D", accent: "#D5732E" } },
-  { id: "night", label: "暗夜暖灯", dark: true, meta: "#15100C", m: { bg: "#15100C", bar: "#1E1712", glow: "rgba(255,166,86,.25)", card: "#2A2019", me: "#714728", accent: "#EDA661" } },
+  { id: "night", label: "暗夜暖灯", dark: true, meta: "#15100C", m: { bg: "#15100C", bar: "#1E1712", glow: "rgba(255,166,86,.25)", card: "#2A2019", me: "#5A3F28", accent: "#EDA661" } },
   { id: "autumn", label: "秋枫微醺", dark: false, meta: "#F7EADF", m: { bg: "#F7EADF", bar: "#FBF3EC", glow: "rgba(255,166,116,.5)", card: "#FFFAF5", me: "#F0BB9A", accent: "#CA5A33" } },
   { id: "ink", label: "墨玉书斋", dark: true, meta: "#0E1413", m: { bg: "#0E1413", bar: "#141C1A", glow: "rgba(230,165,90,.18)", card: "#1E2927", me: "#423827", accent: "#E6A35C" } },
   { id: "dusk", label: "琥珀黄昏", dark: true, meta: "#19131D", m: { bg: "#19131D", bar: "#211927", glow: "rgba(255,150,100,.25)", card: "#2E2335", me: "#633D52", accent: "#F2A260" } }
@@ -3177,7 +3232,7 @@ function renderAnniStrip() {
 }
 
 /* ---------- 聊天渲染、搜索、引用、操作菜单 ---------- */
-let lastT = 0, lastRole = null, typingEl = null;
+let lastT = 0, lastRole = null, typingEl = null, lastBadgeLabel = "";
 let replyQuote = null; // { id, role, text }
 let searchQuery = "", searchHits = [], searchIdx = -1;
 
@@ -3455,9 +3510,9 @@ function makeDivider(text, cls) {
   return d;
 }
 const CN_WEEK = ["日", "一", "二", "三", "四", "五", "六"];
-function makeRoomCard() {
+function makeRoomCard(slim) {
   const card = document.createElement("section");
-  card.className = "room-card";
+  card.className = "room-card" + (slim ? " slim" : "");
   card.setAttribute("aria-label", roomTitle());
   const pinned = state.anniversaries.find(a => a.pinned) || state.anniversaries[0];
   let sub = "";
@@ -3469,11 +3524,12 @@ function makeRoomCard() {
   }
   const p = shParts(new Date());
   const wd = CN_WEEK[new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay()];
-  card.innerHTML =
-    '<div class="room-emblem"><img alt="">' + ic("flower") + '</div>' +
-    '<div class="room-title">' + escapeHtml(roomTitle()) + '</div>' +
-    '<div class="room-sub">' + sub + '</div>' +
-    '<div class="room-orn">' + p.m + "月" + p.d + "日 · 星期" + wd + '</div>';
+  const emblem = '<div class="room-emblem"><img alt="">' + ic("flower") + '</div>';
+  const title = '<div class="room-title">' + escapeHtml(roomTitle()) + '</div>';
+  const subEl = '<div class="room-sub">' + sub + '</div>';
+  card.innerHTML = slim
+    ? emblem + '<div class="room-txt">' + title + subEl + '</div><div class="room-orn">' + p.m + "月" + p.d + "日 · 周" + wd + '</div>'
+    : emblem + title + subEl + '<div class="room-orn">' + p.m + "月" + p.d + "日 · 星期" + wd + '</div>';
   bindImg(card.querySelector("img"), state.avatar || DEFAULT_AVATAR_PATH, FALLBACK_AVATAR);
   return card;
 }
@@ -3607,8 +3663,10 @@ function makeCutNote(m) {
   return el;
 }
 
+const CHAT_TIME_GAP = 30 * 60 * 1000;
 function appendMessage(m, animate, streaming) {
-  if (m.t && (!lastT || m.t - lastT > 5 * 60 * 1000)) {
+  // 隔半小时以上或跨天才插时间线，具体时间长按气泡可看
+  if (m.t && (!lastT || m.t - lastT > CHAT_TIME_GAP || dayOfTs(m.t) !== dayOfTs(lastT))) {
     insertIntoChat(makeDivider(formatDivider(m.t)));
     lastRole = null;
   }
@@ -3632,9 +3690,14 @@ function appendMessage(m, animate, streaming) {
     const stack = document.createElement("div");
     stack.className = "stack";
     if (role === "her" && first && state.cfg.showModelBadge) {
-      // 没记录模型的旧消息不挂徽章，免得换模型后整段历史跟着改名
-      const mb = makeModelBadge(m.model || (m.usage && m.usage.model) || "");
-      if (mb) stack.appendChild(mb);
+      // 没记录模型的旧消息不挂徽章，免得换模型后整段历史跟着改名；同一个模型连着回复只挂第一次，换了模型再挂
+      const rawModel = m.model || (m.usage && m.usage.model) || "";
+      const bi = rawModel ? formatModelBadge(rawModel) : null;
+      if (bi && bi.label !== lastBadgeLabel) {
+        const mb = makeModelBadge(rawModel);
+        if (mb) stack.appendChild(mb);
+        lastBadgeLabel = bi.label;
+      }
     }
     if (i === 0 && m.quote && m.quote.text) {
       const qc = document.createElement("div");
@@ -3680,6 +3743,8 @@ function makeCompactMark(cnt) {
   d.className = "divider compact-mark";
   d.setAttribute("role", "separator");
   d.innerHTML = ic("sparkle") + "<span>以上 " + (cnt > 0 ? (cnt + " 条") : "更早对话") + "已收进前情提要</span>";
+  d.title = "查看前情章节";
+  d.addEventListener("click", () => { memView = "story"; editingChapter = -1; openDrawer("memories"); });
   return d;
 }
 
@@ -3690,11 +3755,11 @@ function renderChat(keepScroll) {
   const box = $("#chatBox");
   const prevTop = box.scrollTop;
   box.innerHTML = "";
-  typingEl = null; lastT = 0; lastRole = null;
+  typingEl = null; lastT = 0; lastRole = null; lastBadgeLabel = "";
   const total = state.msgs.length;
   const startIdx = Math.max(0, total - chatRenderLimit);
   if (startIdx === 0) {
-    box.appendChild(makeRoomCard());
+    box.appendChild(makeRoomCard(total > 12));
   } else {
     const wrap = document.createElement("div");
     wrap.className = "load-more-wrap";
@@ -3743,8 +3808,11 @@ function showTyping(on, customText) {
   pill.innerHTML = '<span class="tbook" aria-hidden="true"><span class="pg"></span></span><span class="typing-label">' + escapeHtml(label) + '</span><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
   const stack = document.createElement("div"); stack.className = "stack";
   if (first && state.cfg.showModelBadge) {
-    const mb = makeModelBadge(state.cfg.model || DEFAULT_MODEL);
-    if (mb) stack.appendChild(mb);
+    const ti = formatModelBadge(state.cfg.model || DEFAULT_MODEL);
+    if (ti && ti.label !== lastBadgeLabel) {
+      const mb = makeModelBadge(state.cfg.model || DEFAULT_MODEL);
+      if (mb) stack.appendChild(mb);
+    }
   }
   stack.appendChild(pill); typingEl.appendChild(stack); box.appendChild(typingEl);
   scrollBottom(true);
@@ -3886,6 +3954,14 @@ function openMsgAction(msgId) {
   activeMsgId = msgId;
   const m = state.msgs[idx];
   $("#actPreview").textContent = (m.role === "user" ? "我：" : (herName() + "：")) + msgBriefLabel(m);
+  const metaBits = [];
+  if (m.t) metaBits.push(formatDivider(m.t));
+  if (m.role === "assistant") {
+    const mi = formatModelBadge(m.model || (m.usage && m.usage.model) || "");
+    if (mi) metaBits.push(mi.label);
+  }
+  $("#actMeta").textContent = metaBits.join(" · ");
+  $("#actMeta").hidden = !metaBits.length;
   const items = [
     { act: "quote", label: "引用回复", icon: ICON.reply },
     { act: "copy", label: "复制文字", icon: ICON.copy },
@@ -4829,6 +4905,69 @@ let memSearch = "";
 let sheetOpen = false;
 let editingMemId = null;
 
+// 记忆库里分两页：记忆条目 / 前情章节（v22 的分章前情，一章一张卡片）
+let memView = "items";
+let editingChapter = -1;
+const openChapters = new Set();
+function memViewsHtml() {
+  const chN = (state.compact && Array.isArray(state.compact.chapters)) ? state.compact.chapters.length : 0;
+  return '<div class="mem-views" role="group" aria-label="切换记忆页">'
+    + '<button type="button" class="mem-view press' + (memView === "items" ? " on" : "") + '" data-act="memview" data-id="items" aria-pressed="' + (memView === "items") + '">记忆条目<span>' + state.memories.length + '</span></button>'
+    + '<button type="button" class="mem-view press' + (memView === "story" ? " on" : "") + '" data-act="memview" data-id="story" aria-pressed="' + (memView === "story") + '">前情章节<span>' + chN + '</span></button>'
+    + '</div>';
+}
+function memStatLine() {
+  const en = state.memories.filter(m => m.enabled).length;
+  const pin = state.memories.filter(m => m.pinned).length;
+  const auto = state.memories.filter(m => m.source === "auto").length;
+  return '<p class="mem-statline">生效 <b>' + en + '</b> 条 · 置顶 <b>' + pin + '</b> 条' + (auto ? (' · AI 记 <b>' + auto + '</b> 条') : '') + '</p>';
+}
+function renderStoryBody(body) {
+  const c = state.compact || defaultCompact();
+  const chs = Array.isArray(c.chapters) ? c.chapters : [];
+  let h = memViewsHtml();
+  if (!chs.length) {
+    h += '<p class="empty-tip">' + ic("sparkle") + '还没有前情章节。<br>'
+      + (state.cfg.autoCompact ? '聊天攒满一批旧对话后，会自动在这里写下第一章。' : '自动分段压缩已关闭，可以去设置里打开。') + '</p>';
+    body.innerHTML = h;
+    return;
+  }
+  h += '<p class="ch-head">已收进前情 <b>' + (c.count || 0) + '</b> 条对话 · <b>' + chs.length + '</b> 段 · <b>' + c.summary.length + '</b> 字'
+    + (state.cfg.autoCompact ? '' : '<br>自动分段压缩已关闭，不会再添新章') + '</p><div class="ch-list">';
+  for (let i = chs.length - 1; i >= 0; i--) {
+    const ch = chs[i];
+    const label = ch.kind === "far" ? "远期回忆" : ("第 " + ch.no + " 章");
+    const range = chapterRange(ch);
+    const open = openChapters.has(i);
+    h += '<article class="ch-card' + (ch.kind === "far" ? " far" : "") + (open ? " open" : "") + '">'
+      + '<div class="ch-top"><span class="ch-no">' + label + '</span>' + (range ? '<span class="ch-date">' + escapeHtml(range) + '</span>' : '') + '</div>';
+    if (editingChapter === i) {
+      h += '<textarea class="input ch-edit" id="chEditBox" aria-label="编辑' + label + '">' + escapeHtml(ch.text) + '</textarea>'
+        + '<div class="ch-edit-ops"><button class="btn ghost sm press" type="button" data-act="chcancel">取消</button>'
+        + '<button class="btn sm press" type="button" data-act="chsave" data-i="' + i + '">保存</button></div>';
+    } else {
+      const long = ch.text.length > 110;
+      h += '<div class="ch-text">' + escapeHtml(ch.text) + '</div>'
+        + '<div class="ch-foot"><span class="ch-len">' + ch.text.length + ' 字</span><div class="mem-ops">'
+        + (long ? '<button class="mini-act press" type="button" data-act="chmore" data-i="' + i + '">' + (open ? "收起" : "展开") + '</button>' : '')
+        + '<button class="mini-act press" type="button" data-act="chedit" data-i="' + i + '" aria-label="编辑' + label + '">' + ic("quill") + '</button>'
+        + '<button class="mini-act danger press" type="button" data-act="chdel" data-i="' + i + '" aria-label="删除' + label + '">' + ic("trash") + '</button>'
+        + '</div></div>';
+    }
+    h += '</article>';
+  }
+  h += '</div>';
+  body.innerHTML = h;
+  if (editingChapter >= 0) {
+    const ta = $("#chEditBox");
+    if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  }
+}
+function setChapters(chs) {
+  if (!chs.length) { state.compact = defaultCompact(); return; }
+  state.compact = Object.assign(defaultCompact(), state.compact || {}, { chapters: chs, summary: renderChapters(chs), updatedAt: Date.now() });
+}
+
 function openDrawer(tab) {
   drawerTab = ["memories", "books", "memos", "diary"].indexOf(tab) >= 0 ? tab : "memories";
   closeSheet();
@@ -4864,6 +5003,12 @@ function renderDrawer() {
     return;
   }
 
+  if (isMem && memView === "story") {
+    $("#drawerTip").textContent = "按时间分章整理的前情，每轮聊天都会带给" + n + "。可以改、可以删，聊天记录本身不受影响。";
+    $("#fab").hidden = true;
+    renderStoryBody(body);
+    return;
+  }
   if (isMem) {
     const enabledCnt = state.memories.filter(m => m.enabled).length;
     const pinnedCnt = state.memories.filter(m => m.pinned).length;
@@ -4880,13 +5025,10 @@ function renderDrawer() {
       : "读最近的聊天，挑出值得长久记住的事，由你修改、勾选后收录";
 
     body.innerHTML = `
+      ${memViewsHtml()}
       <div class="mem-toolbar">
         <button class="mem-ai-btn press" type="button" id="aiExtractMemBtn">${ic("sparkle")}<span>从近期对话提炼长期记忆<small>${escapeHtml(extractHint)}</small></span></button>
-        <div class="mem-stats">
-          <div class="mem-stat"><strong>${state.memories.length}</strong><span>条记忆</span></div>
-          <div class="mem-stat"><strong>${enabledCnt}</strong><span>正在生效</span></div>
-          <div class="mem-stat"><strong>${pinnedCnt}</strong><span>置顶优先</span></div>
-        </div>
+        ${memStatLine()}
         <div class="mem-search-wrap">${ic("search")}<input id="memSearchIn" class="mem-search" type="search" placeholder="筛选记忆关键词…" value="${escapeHtml(memSearch)}"></div>
         <div class="cat-row">
           ${["全部"].concat(MEM_CATS).map(c => `<button type="button" class="cat-pill press ${c === "全部" ? "" : catCls(c)}${memFilterCat === c ? " active" : ""}" data-memcat="${c}">${c === "全部" ? "" : "<i></i>"}${c}</button>`).join("")}
@@ -5074,6 +5216,42 @@ async function onDrawerAction(e) {
     const d = state.diary.find(x => x.id === id); if (!d) return;
     const ok = await askConfirm({ title: "撕掉这一页？", msg: diaryDateLabel(d.date) + " 的书页会被删除。", ok: "删除", danger: true });
     if (ok) { state.diary = state.diary.filter(x => x.id !== id); save(); renderDrawer(); showToast("这一页已撕掉"); }
+    return;
+  }
+  if (act === "memview") {
+    memView = id === "story" ? "story" : "items"; editingChapter = -1; renderDrawer();
+    const bd = $("#drawerBody"); if (bd) bd.scrollTop = 0;
+    return;
+  }
+  if (act === "chmore") { if (openChapters.has(i)) openChapters.delete(i); else openChapters.add(i); renderDrawer(); return; }
+  if (act === "chedit") { editingChapter = i; renderDrawer(); return; }
+  if (act === "chcancel") { editingChapter = -1; renderDrawer(); return; }
+  if (act === "chsave" || act === "chdel") {
+    const chs = (state.compact && Array.isArray(state.compact.chapters)) ? state.compact.chapters.slice() : [];
+    const ch = chs[i]; if (!ch) return;
+    const label = ch.kind === "far" ? "远期回忆" : ("第 " + ch.no + " 章");
+    if (act === "chsave") {
+      const ta = $("#chEditBox");
+      // 正文里不能出现章节标题行，否则下次解析会被拆成新的一章
+      const v = String(ta ? ta.value : "").replace(/\r\n?/g, "\n").split("\n").filter(l => !CHAPTER_HEAD_RE.test(l.trim())).join("\n").trim();
+      if (!v) { showToast("这一章不能是空的；不想要可以直接删掉"); return; }
+      chs[i] = Object.assign({}, ch, { text: v });
+      setChapters(chs); save(); editingChapter = -1; renderDrawer();
+      showToast(label + "改好了，下一轮聊天起生效");
+      return;
+    }
+    const last = chs.length === 1;
+    const ok = await askConfirm({
+      title: "删掉" + label + "？",
+      msg: last ? "这是最后一段前情，删掉就等于清空前情提要。聊天记录本身不受影响。" : "删掉后这段前情就不会再带给" + herName() + "；聊天记录本身不受影响。",
+      ok: "删除", danger: true
+    });
+    if (!ok) return;
+    chs.splice(i, 1);
+    openChapters.clear(); editingChapter = -1;
+    setChapters(chs); save(); renderDrawer();
+    if (last) renderChat(true);
+    showToast(label + "已删除");
     return;
   }
   if (act === "pinmem") {
@@ -7275,7 +7453,7 @@ async function triggerReply(opt) {
     showTyping(false);
     if (!streamAnchor && !streamBubbles.length) {
       streamAnchor = $("#chatBox").lastChild;
-      streamSnap = { lastT: lastT, lastRole: lastRole };
+      streamSnap = { lastT: lastT, lastRole: lastRole, lastBadgeLabel: lastBadgeLabel };
     }
     while (streamBubbles.length < parts.length) {
       const idx = streamBubbles.length;
@@ -7299,7 +7477,7 @@ async function triggerReply(opt) {
     const box = $("#chatBox");
     if (streamAnchor && streamAnchor.parentNode === box) {
       while (streamAnchor.nextSibling) streamAnchor.nextSibling.remove();
-      lastT = streamSnap.lastT; lastRole = streamSnap.lastRole;
+      lastT = streamSnap.lastT; lastRole = streamSnap.lastRole; lastBadgeLabel = streamSnap.lastBadgeLabel || "";
     } else {
       streamBubbles.forEach(r => r && r.remove());
     }
