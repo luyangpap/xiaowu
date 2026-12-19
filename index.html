@@ -1633,11 +1633,65 @@
   .diary-date strong { font-family: var(--serif); font-size: 15px; color: var(--text); letter-spacing: .12em; }
   .diary-text { font-size: 14px; line-height: 28px; color: var(--text); white-space: pre-wrap; word-break: break-word; }
   .diary-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
+  /* ---------- 设置分类标签 ---------- */
+  .set-tabs { flex-shrink: 0; padding: 10px 0 4px; }
+  .set-tabs .seg button { font-size: 14px; letter-spacing: .06em; }
+  #settings .page-body > .set-off { display: none !important; }
+  #settings .page-body > .group.set-first > .group-label { margin-top: 8px; }
+
+  /* ---------- 聊天背景 ---------- */
+  .chat-bg {
+    position: absolute; inset: 0; pointer-events: none;
+    --pat: color-mix(in srgb, var(--accent) 22%, transparent);
+    --pat2: color-mix(in srgb, var(--accent) 34%, transparent);
+  }
+  body:is(.theme-night, .theme-ink, .theme-dusk) .chat-bg {
+    --pat: color-mix(in srgb, var(--accent) 12%, transparent);
+    --pat2: color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  .backdrop > .chat-bg[data-bg="plain"] { display: none; }
+  .chat-bg[data-bg="dots"] { background-image: radial-gradient(circle, var(--pat) 1.2px, transparent 1.8px); background-size: 22px 22px; background-position: 11px 6px; }
+  .chat-bg[data-bg="lines"] {
+    background-image:
+      linear-gradient(90deg, transparent 34px, var(--pat2) 34px, var(--pat2) 35px, transparent 35px),
+      repeating-linear-gradient(180deg, transparent 0 31px, var(--pat) 31px 32px);
+  }
+  .chat-bg[data-bg="lattice"] {
+    background-image:
+      repeating-linear-gradient(45deg, var(--pat) 0 1.2px, transparent 1.2px 30px),
+      repeating-linear-gradient(-45deg, var(--pat) 0 1.2px, transparent 1.2px 30px);
+  }
+  .chat-bg[data-bg="floral"]::before {
+    content: ""; position: absolute; inset: 0; background: var(--accent); opacity: .11;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22168%22%20height%3D%22168%22%20viewBox%3D%220%200%20168%20168%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.15%22%3E%3Cg%20transform%3D%22translate(42%2046)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(0.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(30.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(60.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(90.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(120.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(150.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(180.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(210.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(240.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(270.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(300.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(330.0)%22%2F%3E%3Ccircle%20r%3D%224.1%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(124%20118)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(14.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(50.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(86.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(122.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(158.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(194.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(230.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(266.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(302.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(338.0)%22%2F%3E%3Ccircle%20r%3D%222.9%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(132%2030)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(8.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(53.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(98.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(143.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(188.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(233.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(278.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(323.0)%22%2F%3E%3Ccircle%20r%3D%221.5%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Ccircle%20cx%3D%2282%22%20cy%3D%22142%22%20r%3D%221.7%22%2F%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%22122%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2296%22%20cy%3D%2274%22%20r%3D%221.2%22%2F%3E%3Ccircle%20cx%3D%22150%22%20cy%3D%2270%22%20r%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 0 0 / 168px 168px repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22168%22%20height%3D%22168%22%20viewBox%3D%220%200%20168%20168%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.15%22%3E%3Cg%20transform%3D%22translate(42%2046)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(0.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(30.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(60.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(90.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(120.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(150.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(180.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(210.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(240.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(270.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(300.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-13.4%22%20rx%3D%224.1%22%20ry%3D%229.6%22%20transform%3D%22rotate(330.0)%22%2F%3E%3Ccircle%20r%3D%224.1%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(124%20118)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(14.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(50.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(86.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(122.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(158.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(194.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(230.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(266.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(302.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-9.5%22%20rx%3D%222.9%22%20ry%3D%226.8%22%20transform%3D%22rotate(338.0)%22%2F%3E%3Ccircle%20r%3D%222.9%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(132%2030)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(8.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(53.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(98.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(143.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(188.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(233.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(278.0)%22%2F%3E%3Cellipse%20cx%3D%220%22%20cy%3D%22-5.0%22%20rx%3D%221.5%22%20ry%3D%223.6%22%20transform%3D%22rotate(323.0)%22%2F%3E%3Ccircle%20r%3D%221.5%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Ccircle%20cx%3D%2282%22%20cy%3D%22142%22%20r%3D%221.7%22%2F%3E%3Ccircle%20cx%3D%2220%22%20cy%3D%22122%22%20r%3D%221.4%22%2F%3E%3Ccircle%20cx%3D%2296%22%20cy%3D%2274%22%20r%3D%221.2%22%2F%3E%3Ccircle%20cx%3D%22150%22%20cy%3D%2270%22%20r%3D%221.3%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 0 0 / 168px 168px repeat;
+  }
+  body:is(.theme-night, .theme-ink, .theme-dusk) .chat-bg[data-bg="floral"]::before { opacity: .09; }
+  .chat-bg[data-bg="custom"] { background: var(--bg-img, none) center / cover no-repeat; }
+  .chat-bg[data-bg="custom"]::after { content: ""; position: absolute; inset: 0; background: var(--bg); opacity: var(--bg-veil, .5); transition: opacity .3s; }
+  .bg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 4px 0 6px; }
+  .bg-opt { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); padding: 0; }
+  .bg-opt.active { color: var(--text); font-weight: 600; }
+  .bg-mock {
+    position: relative; width: 100%; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden;
+    background: linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%); border: 1px solid var(--line-2); box-shadow: var(--shadow-sm);
+    transition: transform .3s var(--spring), box-shadow .3s;
+  }
+  .bg-opt.active .bg-mock { box-shadow: 0 0 0 2.5px var(--accent), var(--shadow-md); transform: translateY(-2px); }
+  .bg-mock .chat-bg { inset: 0 auto auto 0; width: 200%; height: 200%; transform: scale(.5); transform-origin: 0 0; }
+  .bg-mock .chat-bg[data-bg="custom"] { width: 100%; height: 100%; transform: none; }
+  .bg-mock i { position: absolute; height: 10%; border-radius: 6px; z-index: 1; }
+  .bg-mock .b1 { left: 10%; top: 22%; width: 52%; background: var(--her-bg); box-shadow: 0 0 0 1px var(--line); }
+  .bg-mock .b2 { right: 10%; top: 40%; width: 44%; background: var(--me-bg); }
+  .bg-mock .b3 { left: 10%; top: 58%; width: 36%; background: var(--her-bg); box-shadow: 0 0 0 1px var(--line); }
+  .bg-add { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text3); }
+  .bg-add .ic { width: 26px; height: 26px; }
+  .bg-dim-seg { margin: 0; }
+  .card > .field:has(+ .field[hidden]) { border-bottom: 0; }
 </style>
 </head>
 <body>
 <div class="app" id="app">
-  <div class="backdrop" aria-hidden="true"><canvas id="ambientCv"></canvas></div>
+  <div class="backdrop" aria-hidden="true"><div class="chat-bg" id="chatBg" data-bg="plain"></div><canvas id="ambientCv"></canvas></div>
 
   <div class="head-stack" id="headStack">
     <header class="topbar">
@@ -1747,6 +1801,7 @@
   <input type="file" id="imgPick" accept="image/*" hidden>
   <input type="file" id="filePick" hidden>
   <input type="file" id="herAvFile" accept="image/*" hidden>
+  <input type="file" id="bgFile" accept="image/*" hidden>
   <input type="file" id="myAvFile" accept="image/*" hidden>
   <input type="file" id="importFile" accept="application/json,.json" hidden>
 
@@ -1794,6 +1849,16 @@
         <h2 id="setTitle" class="serif">设置</h2>
         <span class="head-spacer" aria-hidden="true"></span>
       </header>
+      <div class="set-tabs">
+        <div class="seg" id="setSeg" role="tablist" aria-label="设置分类" style="--n:5">
+          <span class="seg-ind" aria-hidden="true"></span>
+          <button type="button" role="tab" data-stab="persona" aria-selected="true">人设</button>
+          <button type="button" role="tab" data-stab="chat" aria-selected="false">对话</button>
+          <button type="button" role="tab" data-stab="conn" aria-selected="false">连接</button>
+          <button type="button" role="tab" data-stab="look" aria-selected="false">外观</button>
+          <button type="button" role="tab" data-stab="data" aria-selected="false">数据</button>
+        </div>
+      </div>
       <div class="page-body">
         <div class="group">
           <div class="group-label"><span class="gl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle class="d" cx="12" cy="8.5" r="3.9"/><circle cx="12" cy="8.5" r="3.9"/><path d="M4.6 20c.8-3.8 3.9-6.1 7.4-6.1s6.6 2.3 7.4 6.1"/></svg>名字与身份</span></div>
@@ -1915,20 +1980,8 @@
         </div>
 
         <div class="group">
-          <div class="group-label"><span class="gl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="af" d="M11 3.5c.55 4.1 2.75 6.3 6.85 6.85-4.1.55-6.3 2.75-6.85 6.85-.55-4.1-2.75-6.3-6.85-6.85 4.1-.55 6.3-2.75 6.85-6.85z"/><path class="af" style="opacity:.6" d="M18.4 15.2c.22 1.6 1.08 2.46 2.6 2.6-1.52.22-2.38 1.08-2.6 2.6-.2-1.52-1.06-2.38-2.6-2.6 1.54-.14 2.4-1 2.6-2.6z"/></svg>生成与上下文</span></div>
+          <div class="group-label"><span class="gl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="d" d="M6 4.5h10.5A2.5 2.5 0 0 1 19 7v12.5H8.5A2.5 2.5 0 0 1 6 17z"/><path d="M6 17V4.5h10.5A2.5 2.5 0 0 1 19 7v12.5H8.5A2.5 2.5 0 0 1 6 17a2.5 2.5 0 0 1 2.5-2.5H19"/><path class="a" d="M9.5 8.5h6M9.5 11h4"/></svg>上下文与记忆</span></div>
           <div class="card">
-            <button class="toggle-row" id="streamToggle" type="button" role="switch" aria-checked="true">
-              <span>流式打字机输出<small>实时分条吐字</small></span>
-              <span class="track" aria-hidden="true"><span class="knob"></span></span>
-            </button>
-            <button class="toggle-row" id="costToggle" type="button" role="switch" aria-checked="true">
-              <span>每轮花费小票<small id="costSummary">每条回复下方显示这一轮花了多少、缓存命中多少</small></span>
-              <span class="track" aria-hidden="true"><span class="knob"></span></span>
-            </button>
-            <button class="toggle-row" id="modelBadgeToggle" type="button" role="switch" aria-checked="true">
-              <span>头像旁显示模型徽章<small>聊天时在她的头像旁边显示 Claude 图标与模型名称</small></span>
-              <span class="track" aria-hidden="true"><span class="knob"></span></span>
-            </button>
             <div class="field">
               <label class="flabel" for="cfgCtx">携带近期对话条数</label>
               <select id="cfgCtx" class="input">
@@ -1947,7 +2000,7 @@
                 <option value="1h">1 小时（推荐，隔一会儿再回也能命中）</option>
                 <option value="5m">5 分钟（总是连着聊时略省）</option>
               </select>
-              <p class="ftip">只对 Claude 原生格式生效。1 小时档写入缓存的单价是 5 分钟档的 1.6 倍，但隔 5 到 60 分钟再回消息时不用整段重写，通常更省。</p>
+              <p class="ftip">只对 Claude 原生格式生效。1 小时档写入缓存的单价是 5 分钟档的 1.6 倍，但隔 5 到 60 分钟再回消息时不用整段重写，通常更省。压缩前情、换模型或思考强度、开关联网、改人设 / 记忆 / 书单 / 备忘、发新图片时会整段重写一次，属于正常现象。</p>
             </div>
             <button class="toggle-row" id="compactToggle" type="button" role="switch" aria-checked="true">
               <span>自动分段压缩上下文<small id="compactSummaryHint">攒满一批旧对话自动压成前情提要，不断片且保缓存</small></span>
@@ -1976,6 +2029,24 @@
               <span>按话题翻旧聊天<small>聊到以前说过的事时，从本机更早的记录里找几段相关对话一起发过去，帮她想起来</small></span>
               <span class="track" aria-hidden="true"><span class="knob"></span></span>
             </button>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-label"><span class="gl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="af" d="M11 3.5c.55 4.1 2.75 6.3 6.85 6.85-4.1.55-6.3 2.75-6.85 6.85-.55-4.1-2.75-6.3-6.85-6.85 4.1-.55 6.3-2.75 6.85-6.85z"/><path class="af" style="opacity:.6" d="M18.4 15.2c.22 1.6 1.08 2.46 2.6 2.6-1.52.22-2.38 1.08-2.6 2.6-.2-1.52-1.06-2.38-2.6-2.6 1.54-.14 2.4-1 2.6-2.6z"/></svg>回复与显示</span></div>
+          <div class="card">
+            <button class="toggle-row" id="streamToggle" type="button" role="switch" aria-checked="true">
+              <span>流式打字机输出<small>实时分条吐字</small></span>
+              <span class="track" aria-hidden="true"><span class="knob"></span></span>
+            </button>
+            <button class="toggle-row" id="costToggle" type="button" role="switch" aria-checked="true">
+              <span>每轮花费小票<small id="costSummary">每条回复下方显示这一轮花了多少、缓存命中多少</small></span>
+              <span class="track" aria-hidden="true"><span class="knob"></span></span>
+            </button>
+            <button class="toggle-row" id="modelBadgeToggle" type="button" role="switch" aria-checked="true">
+              <span>头像旁显示模型徽章<small>聊天时在她的头像旁边显示 Claude 图标与模型名称</small></span>
+              <span class="track" aria-hidden="true"><span class="knob"></span></span>
+            </button>
             <div class="field">
               <label class="flabel" for="cfgTemp">回复灵动度（Temperature）</label>
               <div class="range-row">
@@ -1987,13 +2058,13 @@
             <div class="field">
               <label class="flabel" for="cfgEffort">思考强度</label>
               <select id="cfgEffort" class="input">
-                <option value="">不发送该参数</option>
-                <option value="minimal">minimal</option>
-                <option value="low">low</option>
-                <option value="medium">medium</option>
-                <option value="high">high</option>
-                <option value="xhigh">xhigh</option>
-                <option value="max">max</option>
+                <option value="">默认（不发送）</option>
+                <option value="minimal">最低</option>
+                <option value="low">低</option>
+                <option value="medium">中等</option>
+                <option value="high">高</option>
+                <option value="xhigh">超高</option>
+                <option value="max">最大</option>
               </select>
             </div>
             <div class="field">
@@ -2051,6 +2122,29 @@
               <span>灯下浮尘<small>背景里缓缓飘动的暖光微尘</small></span>
               <span class="track" aria-hidden="true"><span class="knob"></span></span>
             </button>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-label"><span class="gl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="d" x="3.5" y="5" width="17" height="14" rx="3"/><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle class="a" cx="9" cy="10" r="1.6"/><path d="m5 17.5 4.6-4.4a1.4 1.4 0 0 1 1.9 0l2.2 2 1.6-1.4a1.4 1.4 0 0 1 1.9.05L20 16.5"/></svg>聊天背景</span></div>
+          <div class="card">
+            <div class="field">
+              <div class="bg-grid" id="bgGrid"></div>
+              <p class="ftip">点一下马上生效，花纹会跟着主题换颜色。自己的图片只存在这台设备里，完整备份会带上，轻量备份不带。</p>
+            </div>
+            <div class="field" id="bgCustomFields" hidden>
+              <span class="flabel" id="bgDimLabel">图片浓淡</span>
+              <div class="seg bg-dim-seg" id="bgDimSeg" role="radiogroup" aria-labelledby="bgDimLabel" style="--n:3">
+                <span class="seg-ind" aria-hidden="true"></span>
+                <button type="button" role="radio" data-dim="0" aria-checked="false">清晰</button>
+                <button type="button" role="radio" data-dim="1" aria-checked="true">适中</button>
+                <button type="button" role="radio" data-dim="2" aria-checked="false">朦胧</button>
+              </div>
+              <div class="btn-pair" style="margin-top:10px">
+                <button class="btn ghost sm press" id="bgPickBtn" type="button">换一张图</button>
+                <button class="btn ghost sm press" id="bgClearBtn" type="button">删掉这张图</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -2370,6 +2464,16 @@ const THEMES = [
   { id: "dusk", label: "琥珀黄昏", dark: true, meta: "#19131D", m: { bg: "#19131D", bar: "#211927", glow: "rgba(255,150,100,.25)", card: "#2E2335", me: "#633D52", accent: "#F2A260" } }
 ];
 const NEW_THEMES = ["dusk"];
+// 聊天背景：花纹都用当前主题的强调色画；custom 是用户自己的图（存在 profile.chatBgImg）
+const CHAT_BGS = [
+  { id: "plain", label: "素净" },
+  { id: "dots", label: "点阵手账" },
+  { id: "lines", label: "信笺横线" },
+  { id: "lattice", label: "格窗" },
+  { id: "floral", label: "菊纹" },
+  { id: "custom", label: "我的图片" }
+];
+const CHAT_BG_VEIL = [0.28, 0.5, 0.72];
 const MT_MIN = 256, MT_MAX = 64000, MT_DEFAULT = 4000;
 const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)");
 const IS_COARSE = window.matchMedia("(hover: none) and (pointer: coarse)");
@@ -2570,7 +2674,10 @@ function defaultState() {
       herName: DEFAULT_HER_NAME,
       myName: "",
       roomTitle: "灯下书房",
-      showAnniStrip: true
+      showAnniStrip: true,
+      chatBg: "plain",
+      chatBgDim: 1,
+      chatBgImg: ""
     },
     avatar: DEFAULT_AVATAR_PATH,
     myAvatar: "",
@@ -2740,8 +2847,12 @@ function migrateState(raw) {
     ambient: p.ambient === undefined ? true : !!p.ambient,
     lastLight: typeof p.lastLight === "string" ? p.lastLight : "paper",
     lastDark: typeof p.lastDark === "string" ? p.lastDark : "night",
-    lastCelebrate: typeof p.lastCelebrate === "string" ? p.lastCelebrate : ""
+    lastCelebrate: typeof p.lastCelebrate === "string" ? p.lastCelebrate : "",
+    chatBg: CHAT_BGS.some(b => b.id === p.chatBg) ? p.chatBg : "plain",
+    chatBgDim: [0, 1, 2].indexOf(p.chatBgDim) >= 0 ? p.chatBgDim : 1,
+    chatBgImg: (typeof p.chatBgImg === "string" && p.chatBgImg.indexOf("data:image/") === 0) ? p.chatBgImg : ""
   };
+  if (s.profile.chatBg === "custom" && !s.profile.chatBgImg) s.profile.chatBg = "plain";
 
   // Theme (兼容旧版 state.night)
   if (!THEMES.some(t => t.id === s.theme)) {
@@ -3199,6 +3310,7 @@ function applyTheme() {
     q.setAttribute("aria-label", th.dark ? "切到亮色主题" : "切到暗色主题");
   }
   if (window.Ambient) Ambient.refresh();
+  applyChatBg();
 }
 function setTheme(id, originEl) {
   if (id === state.theme) return;
@@ -6037,6 +6149,50 @@ function renderThemeGrid() {
     </button>`;
   }).join("");
 }
+function curChatBg() {
+  const p = state.profile || {};
+  if (p.chatBg === "custom" && !p.chatBgImg) return "plain";
+  return CHAT_BGS.some(b => b.id === p.chatBg) ? p.chatBg : "plain";
+}
+function paintCustomBg(el) {
+  const p = state.profile;
+  const u = 'url("' + p.chatBgImg + '")';
+  if (el.style.getPropertyValue("--bg-img") !== u) el.style.setProperty("--bg-img", u);
+  const v = CHAT_BG_VEIL[p.chatBgDim];
+  el.style.setProperty("--bg-veil", String(typeof v === "number" ? v : 0.5));
+}
+function applyChatBg() {
+  const el = $("#chatBg");
+  if (!el) return;
+  const id = curChatBg();
+  el.dataset.bg = id;
+  if (id === "custom") paintCustomBg(el);
+  else { el.style.removeProperty("--bg-img"); el.style.removeProperty("--bg-veil"); }
+}
+function renderBgGrid() {
+  const grid = $("#bgGrid");
+  if (!grid) return;
+  const p = state.profile;
+  const cur = curChatBg();
+  grid.innerHTML = CHAT_BGS.map(b => {
+    const on = cur === b.id;
+    const empty = b.id === "custom" && !p.chatBgImg;
+    const layer = empty ? ('<span class="bg-add">' + ic("plus") + "</span>") : ('<span class="chat-bg" data-bg="' + b.id + '"></span><i class="b1"></i><i class="b2"></i><i class="b3"></i>');
+    return '<button type="button" class="bg-opt press' + (on ? " active" : "") + '" data-bgid="' + b.id + '" aria-pressed="' + (on ? "true" : "false") + '">'
+      + '<span class="bg-mock" aria-hidden="true">' + layer + "</span>"
+      + '<span class="tlabel">' + escapeHtml(empty ? "选一张图" : b.label) + "</span></button>";
+  }).join("");
+  const cp = grid.querySelector('.chat-bg[data-bg="custom"]');
+  if (cp) paintCustomBg(cp);
+  $("#bgCustomFields").hidden = cur !== "custom";
+  const seg = $("#bgDimSeg");
+  seg.style.setProperty("--i", p.chatBgDim);
+  seg.querySelectorAll("[data-dim]").forEach(b => b.setAttribute("aria-checked", Number(b.dataset.dim) === p.chatBgDim ? "true" : "false"));
+}
+function setChatBg(id) {
+  state.profile.chatBg = id;
+  save(); applyChatBg(); renderBgGrid();
+}
 function renderAvatarPreviews() {
   bindImg($("#herAvPrev"), pendingHer || DEFAULT_AVATAR_PATH, FALLBACK_AVATAR);
   bindImg($("#myAvPrev"), pendingMine, FALLBACK_ME);
@@ -6132,10 +6288,11 @@ function openSettings() {
   $("#herAvPath").placeholder = isDataUrl(pendingHer) ? "已使用上传的头像，填写路径可改回文件" : DEFAULT_AVATAR_PATH;
   renderAvatarPreviews();
   renderThemeGrid();
+  renderBgGrid();
   $("#anniStripToggle").setAttribute("aria-checked", state.profile.showAnniStrip ? "true" : "false");
   $("#ambientToggle").setAttribute("aria-checked", state.profile.ambient ? "true" : "false");
   updateStorageUI();
-  $("#settings .page-body").scrollTop = 0;
+  showSetTab((c.url && c.key) ? (setTab || "persona") : "conn");
   settingsSnap = settingsSnapshot();
   openLayer("settings");
 }
@@ -6260,6 +6417,10 @@ async function exportBackup(lightOnly) {
   const data = JSON.parse(JSON.stringify(state));
   delete data._savedAt;
   if (!withKey && data.cfg) { data.cfg.key = ""; data.cfg.searchKey = ""; }
+  if (isLight && data.profile && data.profile.chatBgImg) {
+    data.profile.chatBgImg = "";
+    if (data.profile.chatBg === "custom") data.profile.chatBg = "plain";
+  }
   if (isLight && Array.isArray(data.msgs)) {
     data.msgs.forEach(m => {
       if (!m) return;
@@ -8172,6 +8333,34 @@ function bindEvents() {
     setTheme(b.dataset.theme, b);
   });
   $("#themeQuickBtn").addEventListener("click", e => quickToggleTheme(e.currentTarget));
+  $("#bgGrid").addEventListener("click", e => {
+    const b = e.target.closest("[data-bgid]");
+    if (!b) return;
+    const id = b.dataset.bgid;
+    if (id === "custom" && !state.profile.chatBgImg) { $("#bgFile").click(); return; }
+    setChatBg(id);
+  });
+  $("#bgFile").addEventListener("change", e => {
+    const file = e.target.files[0]; e.target.value = "";
+    if (!file) return;
+    compressImg(file, 1280, url => {
+      state.profile.chatBgImg = url;
+      setChatBg("custom");
+      showToast("背景换好了");
+    });
+  });
+  $("#bgPickBtn").addEventListener("click", () => $("#bgFile").click());
+  $("#bgClearBtn").addEventListener("click", () => {
+    state.profile.chatBgImg = "";
+    setChatBg("plain");
+    showToast("背景图删掉了");
+  });
+  $("#bgDimSeg").addEventListener("click", e => {
+    const b = e.target.closest("[data-dim]");
+    if (!b) return;
+    state.profile.chatBgDim = Number(b.dataset.dim);
+    save(); applyChatBg(); renderBgGrid();
+  });
   $("#ambientToggle").addEventListener("click", () => {
     state.profile.ambient = !state.profile.ambient;
     $("#ambientToggle").setAttribute("aria-checked", state.profile.ambient ? "true" : "false");
@@ -8540,61 +8729,74 @@ function initMoreMenu() {
 }
 
 /* ---------- 设置页分组折叠（常用的放上面） ---------- */
-const SET_FOLD_KEY = "xiaoKePhone_setFold";
-const SET_GROUPS = [
-  { key: "persona", label: "人设与相处氛围", open: true },
-  { key: "gen", label: "生成与上下文", open: true },
-  { key: "api", label: "接口与连接", open: false },
-  { key: "search", label: "联网搜索", open: false },
-  { key: "look", label: "手账外观", open: false },
-  { key: "identity", label: "名字与身份", open: false },
-  { key: "avatar", label: "头像", open: false },
-  { key: "data", label: "数据与备份", open: false }
+// 设置页分类标签：按分组标题归类（旧版的折叠记录 xiaoKePhone_setFold 不再使用）
+const SET_TABS = ["persona", "chat", "conn", "look", "data"];
+const SET_TAB_GROUPS = [
+  { label: "人设与相处氛围", tab: "persona" },
+  { label: "名字与身份", tab: "persona" },
+  { label: "头像", tab: "persona" },
+  { label: "上下文与记忆", tab: "chat" },
+  { label: "回复与显示", tab: "chat" },
+  { label: "接口与连接", tab: "conn" },
+  { label: "联网搜索", tab: "conn" },
+  { label: "手账外观", tab: "look" },
+  { label: "聊天背景", tab: "look" },
+  { label: "数据与备份", tab: "data" }
 ];
-function readSetFold() {
-  try { const o = JSON.parse(localStorage.getItem(SET_FOLD_KEY) || "{}"); return (o && typeof o === "object") ? o : {}; }
-  catch (e) { return {}; }
-}
-function setGroupOpen(g, open, persist) {
-  g.classList.toggle("folded", !open);
-  const head = g.querySelector(":scope > .group-label");
-  if (head) head.setAttribute("aria-expanded", open ? "true" : "false");
-  if (persist && g.dataset.fold) {
-    const saved = readSetFold();
-    saved[g.dataset.fold] = !!open;
-    try { localStorage.setItem(SET_FOLD_KEY, JSON.stringify(saved)); } catch (e) { /* ignore */ }
-  }
-}
-function initSettingsFold() {
+let setTab = "";
+function showSetTab(tab) {
+  if (SET_TABS.indexOf(tab) < 0) tab = "persona";
+  setTab = tab;
   const body = $("#settings .page-body");
   if (!body) return;
-  const saved = readSetFold();
+  let first = true;
+  Array.from(body.children).forEach(el => {
+    const t = el.dataset.stab;
+    if (!t) return;
+    const on = t === tab;
+    el.classList.toggle("set-off", !on);
+    el.classList.toggle("set-first", on && first);
+    if (on) first = false;
+  });
+  const seg = $("#setSeg");
+  seg.style.setProperty("--i", SET_TABS.indexOf(tab));
+  seg.querySelectorAll("[data-stab]").forEach(b => {
+    const on = b.dataset.stab === tab;
+    b.setAttribute("aria-selected", on ? "true" : "false");
+    b.tabIndex = on ? 0 : -1;
+  });
+  body.scrollTop = 0;
+}
+function initSettingsTabs() {
+  const body = $("#settings .page-body");
+  if (!body) return;
   const groups = Array.from(body.querySelectorAll(":scope > .group"));
   const about = body.querySelector(":scope > .about-card");
-  SET_GROUPS.forEach(def => {
+  SET_TAB_GROUPS.forEach(def => {
     const g = groups.find(x => {
       const l = x.querySelector(":scope > .group-label .gl");
       return l && l.textContent.trim() === def.label;
     });
     if (!g) return;
-    const head = g.querySelector(":scope > .group-label");
-    const card = g.querySelector(":scope > .card");
-    if (!head || !card) return;
-    g.dataset.fold = def.key;
-    if (!card.id) card.id = "setCard_" + def.key;
-    head.classList.add("fold-head");
-    head.setAttribute("role", "button");
-    head.tabIndex = 0;
-    head.setAttribute("aria-controls", card.id);
-    head.insertAdjacentHTML("beforeend", ic("chevD", "fold-chev"));
-    let open = typeof saved[def.key] === "boolean" ? saved[def.key] : def.open;
-    if (def.key === "api" && typeof saved[def.key] !== "boolean" && !(state.cfg.url && state.cfg.key)) open = true;
-    setGroupOpen(g, open, false);
-    const toggle = () => setGroupOpen(g, g.classList.contains("folded"), true);
-    head.addEventListener("click", toggle);
-    head.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    g.dataset.stab = def.tab;
     if (about) body.insertBefore(g, about); else body.appendChild(g);
   });
+  if (about) about.dataset.stab = "data";
+  const seg = $("#setSeg");
+  seg.addEventListener("click", e => {
+    const b = e.target.closest("[data-stab]");
+    if (b) showSetTab(b.dataset.stab);
+  });
+  seg.addEventListener("keydown", e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const i = SET_TABS.indexOf(setTab || "persona");
+    const n = SET_TABS[(i + (e.key === "ArrowRight" ? 1 : SET_TABS.length - 1)) % SET_TABS.length];
+    showSetTab(n);
+    const b = seg.querySelector('[data-stab="' + n + '"]');
+    if (b) b.focus();
+  });
+  showSetTab("persona");
 }
 
 /* ---------- 左滑引用 ---------- */
@@ -8807,7 +9009,7 @@ function keepPinned() {
   bindEvents();
   initMoreMenu();
   initPlusMenu();
-  initSettingsFold();
+  initSettingsTabs();
   buildStickerPanel();
   restoreDraft();
   renderAll();
