@@ -3111,12 +3111,12 @@ function escapeHtml(s) {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let toastTimer = null;
-function showToast(msg) {
+function showToast(msg, ms) {
   const t = $("#toast");
   t.textContent = msg;
   t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 2300);
+  toastTimer = setTimeout(() => t.classList.remove("show"), ms || 2300);
 }
 function embeddedSrc(src) {
   if (!src || isDataUrl(src)) return src;
@@ -4937,8 +4937,16 @@ function onSendBtnClick() {
   // 最后一条是没回上的用户消息时，就当普通重试
   triggerReply((!last || last.role === "assistant") ? { nudge: true } : {});
 }
-// 语音输入：浏览器自带的语音识别，说完一句自动停，再点一下也能停
-let voiceRec = null, voiceOn = false, voiceBase = "";
+// 语音输入：先试浏览器自带的语音识别。安卓 Chrome 的识别要连 Google 的服务，连不上时既不报错也不出字，
+// 有些国产浏览器干脆只是个空壳，按钮就会一直卡在录音状态。所以：界面复原不等 onend；加看门狗，
+// 没动静就停掉，并记下来，之后点麦克风改成弹出键盘、用输入法自带的语音键（7 天后再试一次网页识别）
+const VOICE_IME_KEY = "xiaoKePhone_voice_ime";
+const VOICE_IME_DAYS = 7;
+const VOICE_START_MS = 4000;   // 点了这么久识别器还没开始：没反应
+const VOICE_HEAR_MS = 10000;   // 开始收音这么久，一个字没出、也没收到「没听到声音」：识别服务不通
+const VOICE_MAX_MS = 60000;
+let voiceRec = null, voiceOn = false, voiceEmpty = 0;
+let voiceTimers = [];
 function syncVoiceBtn() {
   const b = $("#micBtn");
   if (!b) return;
@@ -4947,45 +4955,139 @@ function syncVoiceBtn() {
   b.setAttribute("aria-label", voiceOn ? "停止语音输入" : "语音输入");
   b.title = voiceOn ? "停止语音输入" : "语音输入";
 }
-function stopVoice(abort) {
-  if (!voiceRec) return;
-  try { if (abort) voiceRec.abort(); else voiceRec.stop(); } catch (e) { /* ignore */ }
+function voiceImeMode() {
+  try {
+    const t = +localStorage.getItem(VOICE_IME_KEY) || 0;
+    return t > 0 && Date.now() - t < VOICE_IME_DAYS * 86400000;
+  } catch (e) { return false; }
+}
+function setVoiceImeMode(on) {
+  try {
+    if (on) localStorage.setItem(VOICE_IME_KEY, String(Date.now()));
+    else localStorage.removeItem(VOICE_IME_KEY);
+  } catch (e) { /* ignore */ }
+}
+// 收尾：界面立刻复原；soft 时先 stop()，留 1.5 秒收最后一句，之后的事件一概不认
+function finishVoice(rec, soft) {
+  if (!rec || voiceRec !== rec) return;
+  voiceTimers.forEach(clearTimeout);
+  voiceTimers = [];
+  voiceRec = null; voiceOn = false;
+  syncVoiceBtn(); saveDraftNow();
+  const kill = () => { rec.live = false; try { rec.abort(); } catch (e) { /* ignore */ } };
+  if (soft) {
+    try { rec.stop(); } catch (e) { /* ignore */ }
+    setTimeout(kill, 1500);
+  } else kill();
+}
+function stopVoice(abort) { if (voiceRec) finishVoice(voiceRec, !abort); }
+// 网页识别用不了：把键盘叫出来，用输入法的语音键
+function imeVoice(msg, ms) {
+  const ta = $("#msgInput");
+  try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+  showToast(msg || "点输入法键盘上的麦克风说话就行", ms);
+}
+function voiceFailed(rec, why) {
+  finishVoice(rec, false);
+  setVoiceImeMode(true);
+  voiceEmpty = 0;
+  imeVoice("网页语音识别连不上（" + why + "），以后点麦克风会弹出键盘，用输入法自带的语音键说话", 5000);
 }
 function toggleVoice() {
-  if (voiceOn) { stopVoice(false); return; }
+  if (voiceOn) {
+    const cur = voiceRec;
+    // 收音好几秒一个字都没出就被点停，多半是卡住了；连着两次就改用输入法
+    if (cur && !cur.heard && Date.now() - cur.t0 > 3000) {
+      voiceEmpty++;
+      if (voiceEmpty >= 2) { voiceFailed(cur, "没出字"); return; }
+    }
+    finishVoice(cur, true);
+    return;
+  }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { showToast("这个浏览器不支持语音识别，可以先用输入法自带的语音输入"); return; }
+  if (!SR) { imeVoice("这个浏览器没有网页语音识别，点输入法键盘上的麦克风说话就行", 3500); return; }
+  if (voiceImeMode()) { imeVoice(); return; }
   let rec;
-  try { rec = new SR(); } catch (e) { showToast("语音识别启动失败"); return; }
+  try { rec = new SR(); } catch (e) { rec = null; }
+  if (!rec) { setVoiceImeMode(true); imeVoice("语音识别启动失败，先用输入法自带的语音键吧", 3500); return; }
   rec.lang = "zh-CN"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+  rec.live = true; rec.started = false; rec.audio = false; rec.heard = false; rec.asking = false; rec.t0 = Date.now();
   const ta = $("#msgInput");
-  voiceBase = ta.value;
-  rec.onresult = e => {
-    let txt = "";
-    for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
-    ta.value = voiceBase + txt;
-    autoGrow(); updateSendState();
-  };
-  rec.onerror = e => {
-    const tips = {
-      "not-allowed": "没有麦克风权限，去浏览器设置里允许一下",
-      "service-not-allowed": "这个浏览器不允许使用语音识别",
-      "no-speech": "没听到声音，再试一次",
-      "audio-capture": "没找到可用的麦克风",
-      "network": "语音识别需要联网"
-    };
-    if (e.error !== "aborted") showToast(tips[e.error] || ("语音识别出错了（" + e.error + "）"));
-  };
-  rec.onend = () => { voiceOn = false; voiceRec = null; syncVoiceBtn(); saveDraftNow(); };
-  try { rec.start(); } catch (e) { showToast("语音识别启动失败"); return; }
-  voiceRec = rec; voiceOn = true; syncVoiceBtn();
-  closePlusMenu(false); toggleStickerPanel(false);
+  const base = ta.value;
+  // 第一次用会弹麦克风授权，等用户点的那几秒不算卡住
   try {
-    if (!localStorage.getItem("xiaoKePhone_tip_voice")) {
-      localStorage.setItem("xiaoKePhone_tip_voice", "1");
-      showToast("在听了。语音由浏览器自带的识别服务转成文字，再点一下停止");
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: "microphone" })
+        .then(p => { if (p && p.state === "prompt") rec.asking = true; })
+        .catch(() => {});
     }
   } catch (e) { /* ignore */ }
+  const waitingPerm = () => rec.asking && !rec.audio && Date.now() - rec.t0 < 15000;
+  const hearCheck = () => {
+    if (voiceRec !== rec || rec.heard) return;
+    if (waitingPerm()) { voiceTimers.push(setTimeout(hearCheck, 2000)); return; }
+    voiceFailed(rec, "没出字");
+  };
+  const startCheck = () => {
+    if (voiceRec !== rec || rec.started) return;
+    if (waitingPerm()) { voiceTimers.push(setTimeout(startCheck, 2000)); return; }
+    voiceFailed(rec, "没反应");
+  };
+  const began = () => {
+    if (voiceRec !== rec || rec.started) return;
+    rec.started = true;
+    voiceTimers.push(setTimeout(hearCheck, VOICE_HEAR_MS));
+    try {
+      if (!localStorage.getItem("xiaoKePhone_tip_voice")) {
+        localStorage.setItem("xiaoKePhone_tip_voice", "1");
+        showToast("在听了。语音由浏览器自带的识别服务转成文字，再点一下停止", 3500);
+      }
+    } catch (e) { /* ignore */ }
+  };
+  rec.onstart = began;
+  rec.onaudiostart = () => { rec.audio = true; began(); };
+  rec.onresult = e => {
+    if (!rec.live) return;
+    let txt = "";
+    for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+    if (txt && !rec.heard) { rec.heard = true; voiceEmpty = 0; setVoiceImeMode(false); }
+    ta.value = base + txt;
+    autoGrow(); updateSendState();
+    if (voiceRec !== rec) saveDraftNow();
+  };
+  rec.onerror = e => {
+    if (voiceRec !== rec) return;
+    const err = (e && e.error) || "unknown";
+    if (err === "aborted") return;
+    if (err === "network" || err === "service-not-allowed" || err === "language-not-supported") { voiceFailed(rec, err); return; }
+    const tips = {
+      "not-allowed": "没有麦克风权限，去浏览器设置里允许一下",
+      "no-speech": "没听到声音，再试一次",
+      "audio-capture": "没找到可用的麦克风"
+    };
+    if (err !== "no-speech" && !rec.heard) voiceEmpty++;
+    finishVoice(rec, false);
+    showToast(tips[err] || ("语音识别出错了（" + err + "）"));
+  };
+  rec.onend = () => {
+    if (voiceRec !== rec) { rec.live = false; return; }
+    if (rec.heard) { finishVoice(rec, false); return; }
+    // 自己结束了却一个字没有、也没报「没听到声音」，不正常；连着两次就改用输入法
+    voiceEmpty++;
+    if (voiceEmpty >= 2) { voiceFailed(rec, "没出字"); return; }
+    finishVoice(rec, false);
+    showToast("没听清，再试一次");
+  };
+  voiceRec = rec; voiceOn = true;
+  try { rec.start(); } catch (e) {
+    voiceRec = null; voiceOn = false; rec.live = false;
+    setVoiceImeMode(true); imeVoice("语音识别启动失败，先用输入法自带的语音键吧", 3500);
+    return;
+  }
+  syncVoiceBtn();
+  voiceTimers.push(setTimeout(startCheck, VOICE_START_MS));
+  voiceTimers.push(setTimeout(() => finishVoice(rec, true), VOICE_MAX_MS));
+  closePlusMenu(false); toggleStickerPanel(false);
 }
 function sendCurrent() {
   if (sending) { if (activeAbort) activeAbort.abort(); return; }
@@ -7946,7 +8048,7 @@ function bindEvents() {
     saveDraftSoon();
   });
   window.addEventListener("pagehide", saveDraftNow);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) saveDraftNow(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { if (voiceOn) stopVoice(true); saveDraftNow(); } });
   ta.addEventListener("keydown", e => {
     if (IS_COARSE.matches) return;
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendCurrent(); }
