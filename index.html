@@ -2676,6 +2676,13 @@ function chapterHead(ch) {
   const r = chapterRange(ch);
   return "〔第 " + ch.no + " 章" + (r ? (" · " + r) : "") + "〕";
 }
+// 发给 Claude 时每章单独一块：压缩只会在末尾追加新章，旧章节原样不动，缓存还能接上
+function compactSummaryBlocks() {
+  const c = state.compact || {};
+  const chs = Array.isArray(c.chapters) ? c.chapters : [];
+  if (chs.length && renderChapters(chs) === c.summary) return chs.map(ch => chapterHead(ch) + "\n" + String(ch.text || "").trim());
+  return [String(c.summary || "")];
+}
 function renderChapters(chs) {
   return (chs || []).map(ch => chapterHead(ch) + "\n" + String(ch.text || "").trim()).join("\n\n");
 }
@@ -7280,8 +7287,9 @@ function mergeConsecutiveMessages(msgs) {
       if (m.img) last.img = m.img;
       if (m.sticker) last.sticker = m.sticker;
       if (mFiles.length) last.files = (last.files || []).concat(mFiles);
+      last.blocks = null;
     } else {
-      out.push({ role: role, text: bodyTxt, img: m.img || null, sticker: m.sticker || null, files: mFiles });
+      out.push({ role: role, text: bodyTxt, img: m.img || null, sticker: m.sticker || null, files: mFiles, blocks: (Array.isArray(m.blocks) && !quotePre) ? m.blocks : null });
     }
   });
   return out;
@@ -7509,6 +7517,58 @@ function fmtTok(nv) {
   const x = nv || 0;
   return x >= 1000 ? (x / 1000).toFixed(x >= 10000 ? 0 : 1) + "k" : String(x);
 }
+/* ---------- 缓存诊断：命中率低时对比上一轮请求，说出是哪里变了 ---------- */
+function strHash(str) {
+  const t = String(str);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36) + "." + t.length.toString(36);
+}
+function cacheMsgHash(m) {
+  const c = typeof m.content === "string" ? [{ type: "text", text: m.content }] : (m.content || []);
+  return strHash(m.role + "|" + JSON.stringify(c, (k, v) => ((k === "data" || k === "url" || k === "file_data") && typeof v === "string" && v.length > 256) ? (v.length + ":" + v.slice(0, 64) + v.slice(-64)) : v));
+}
+const CACHE_FP_KEY = "xiaoKePhone_cacheFp";
+let cacheFpMem;
+function loadCacheFp() {
+  if (cacheFpMem !== undefined) return cacheFpMem;
+  try { cacheFpMem = JSON.parse(localStorage.getItem(CACHE_FP_KEY) || "null"); } catch (e) { cacheFpMem = null; }
+  return cacheFpMem;
+}
+function saveCacheFp(fp) {
+  cacheFpMem = fp;
+  try { localStorage.setItem(CACHE_FP_KEY, JSON.stringify(fp)); } catch (e) {}
+}
+function fmtGap(ms) {
+  const min = Math.round(ms / 60000);
+  if (min < 120) return min + " 分钟";
+  const hr = Math.round(ms / 3600000);
+  return hr < 48 ? hr + " 小时" : Math.round(hr / 24) + " 天";
+}
+function cacheWhyOf(prev, cur, compacted, u) {
+  if (!prev || !cur || !u || !(u.cw > 0)) return "";
+  const totalIn = (u.inp || 0) + (u.cr || 0) + (u.cw || 0);
+  if (!totalIn || (u.cr || 0) / totalIn >= 0.6) return "";
+  if (prev.model !== cur.model) return "换了模型";
+  if (prev.tools !== cur.tools) return "开关了联网搜索";
+  if (prev.ttl !== cur.ttl) return "改了缓存时长";
+  if (prev.sys !== cur.sys) return "人设、记忆或资料有改动";
+  if (prev.eff !== cur.eff) return "换了思考强度";
+  const gap = (cur.t || 0) - (prev.t || 0);
+  if (gap > (prev.ttl === "5m" ? 300000 : 3600000)) return "隔了 " + fmtGap(gap) + "，缓存过期";
+  const pm = Array.isArray(prev.msgs) ? prev.msgs : [], cm = Array.isArray(cur.msgs) ? cur.msgs : [];
+  let d = -1;
+  for (let i = 0; i < pm.length; i++) { if (cm[i] !== pm[i]) { d = i; break; } }
+  if (d < 0) return "请求和上一轮接得上，可能是中转换了线路";
+  if (d === 0 && prev.sum !== cur.sum) return compacted ? "刚压缩了前情" : "前情提要有改动";
+  if (prev.tailFirst && cur.tailFirst && prev.tailFirst !== cur.tailFirst) return "超出保留条数，窗口往前滑了";
+  if (d === prev.img) return "旧图片换成了占位";
+  if (d === prev.pdf) return "旧 PDF 换成了占位";
+  if (d === prev.txt) return "旧文件正文折叠了";
+  if (d === pm.length - 1) return "上一条消息有变动";
+  return "前面的消息改过或删过";
+}
+
 function makeReceipt(m) {
   const u = m && m.usage;
   if (!u) return null;
@@ -7523,8 +7583,9 @@ function makeReceipt(m) {
   const bits = [];
   bits.push(typeof u.cost === "number" ? ("本轮 <b>" + fmtUSD(u.cost) + "</b>") : "本轮单价未取到");
   let inTxt = "输入 " + fmtTok(totalIn);
-  if (u.cr) inTxt += "（缓存命中 " + pct + "%）";
-  else if (u.cw) inTxt += u.ttl === "1h" ? "（写入 1 小时缓存）" : "（写入缓存）";
+  const why = u.why ? ("，" + escapeHtml(u.why)) : "";
+  if (u.cr) inTxt += "（缓存命中 " + pct + "%" + why + "）";
+  else if (u.cw) inTxt += "（" + (u.ttl === "1h" ? "写入 1 小时缓存" : "写入缓存") + why + "）";
   bits.push(inTxt);
   bits.push("输出 " + fmtTok(u.out || 0));
   if (typeof u.dayTotal === "number" && u.dayTotal > 0) bits.push("当日累计 " + fmtUSD(u.dayTotal));
@@ -7773,11 +7834,13 @@ function buildChatContext() {
   const startIdx = state.msgs.length - rawTail.length;
   const sysMsgs = mergeConsecutiveMessages(rawTail);
   if (state.compact && state.compact.summary) {
-    const cnt = state.compact.count || (anchor >= 0 ? anchor + 1 : 0);
+    // 标题里不再写条数：条数每次压缩都变，会让整份提要的缓存对不上
+    const head = "【前情提要（以下是更早的对话按时间分章整理的前情，仅供衔接上下文，无需复述）】";
     const prefix = [
       {
         role: "user",
-        text: "【前情提要（以下是更早 " + (cnt > 0 ? (cnt + " 条") : "若干") + "对话按时间分章整理的前情，仅供衔接上下文，无需复述）】\n" + state.compact.summary,
+        text: head + "\n" + state.compact.summary,
+        blocks: [head].concat(compactSummaryBlocks()),
         img: null,
         sticker: null
       },
@@ -8205,7 +8268,9 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
   const claudeImgAt = lastImageIndex(cMsgs);
   const claudePdfAt = lastPdfIndex(cMsgs);
   const claudeTxtAt = lastTextFileIndex(cMsgs);
+  const sumAt = cMsgs.findIndex(m => m.role === "user" && Array.isArray(m.blocks) && m.blocks.length > 0 && !m.img && !msgFilesOf(m).length);
   const messages = cMsgs.map((m, i) => {
+    if (i === sumAt) return { role: "user", content: m.blocks.map(t => ({ type: "text", text: t })) };
     const includeImage = i === claudeImgAt && m.role === "user" && !!m.img;
     const pdfFiles = (i === claudePdfAt && m.role === "user") ? msgFilesOf(m).filter(f => f.kind === "pdf" && f.data) : [];
     const includePdf = pdfFiles.length > 0;
@@ -8235,6 +8300,19 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
   });
   const plan = claudeEffortPlan(model, effort);
   const asBlocks = c => (typeof c === "string" ? [{ type: "text", text: c }] : c);
+  // 记下这一轮请求的「指纹」，下一轮命中率低时拿来对比，找出是哪里变了
+  if (useCache && typeof o.onCacheFp === "function") {
+    try {
+      o.onCacheFp({
+        t: Date.now(), model: model, ttl: cfg.cacheTtl === "5m" ? "5m" : "1h", tools: nativeSearch ? 1 : 0,
+        eff: JSON.stringify([effort || "", plan.native ? 1 : 0, plan.effort || "", plan.thinking || null]),
+        sys: strHash(sysRule),
+        msgs: messages.map(cacheMsgHash),
+        img: claudeImgAt, pdf: claudePdfAt, txt: claudeTxtAt,
+        sum: sumAt >= 0 ? strHash(cMsgs[sumAt].blocks.join("\u0000")) : ""
+      });
+    } catch (e) {}
+  }
   // 缓存保留时长：1 小时档写入贵一些，但隔一会儿再回不用整段重写（2026-12-18 实测 Requesty 认 ttl: "1h"）
   const cacheCtl = () => (cfg.cacheTtl === "5m" ? { type: "ephemeral" } : { type: "ephemeral", ttl: "1h" });
   const lastMsg = messages[messages.length - 1];
@@ -8249,6 +8327,11 @@ async function callLLMRaw(sysRule, recentMsgs, opt) {
       messages[i].content[messages[i].content.length - 1].cache_control = cacheCtl();
       break;
     }
+  }
+  // 断点 4：前情提要末尾。提要只往后追加新章，压缩之后旧的各章仍能命中
+  if (useCache && sumAt >= 0 && messages[sumAt] && Array.isArray(messages[sumAt].content) && messages[sumAt].content.length) {
+    const sb = messages[sumAt].content;
+    sb[sb.length - 1].cache_control = cacheCtl();
   }
   if (tailOnUser) {
     lastMsg.content = asBlocks(lastMsg.content);
@@ -8381,6 +8464,7 @@ async function triggerReply(opt) {
   let accumulated = "";
   const searchSources = [];
   let turnUsage = null;
+  let turnFp = null, turnCompacted = false;
   const turnModel = state.cfg.model || DEFAULT_MODEL;
   let turnStop = "";
   let replySaved = false;
@@ -8483,6 +8567,7 @@ async function triggerReply(opt) {
         try {
           const cr = await runContextCompact({ signal: activeAbort.signal });
           if (cr && cr.compacted) {
+            turnCompacted = true;
             renderChat();
             showTyping(true);
             showToast("已自动压缩 " + cr.added + " 条旧对话进前情提要");
@@ -8544,7 +8629,19 @@ async function triggerReply(opt) {
       signal: activeAbort.signal,
       nativeSearch: useNativeSearch,
       onSources: list => pushUniqueSources(searchSources, list),
-      onUsage: u => { turnUsage = (u && state.cfg.fmt === "claude" && state.cfg.cacheTtl !== "5m") ? Object.assign({}, u, { ttl: "1h" }) : u; },
+      onUsage: u => {
+        turnUsage = (u && state.cfg.fmt === "claude" && state.cfg.cacheTtl !== "5m") ? Object.assign({}, u, { ttl: "1h" }) : u;
+        if (turnFp && turnUsage) {
+          const why = cacheWhyOf(loadCacheFp(), turnFp, turnCompacted, turnUsage);
+          if (why) turnUsage = Object.assign({}, turnUsage, { why: why });
+          saveCacheFp(turnFp);
+          turnFp = null;
+        }
+      },
+      onCacheFp: fp => {
+        fp.tailFirst = (state.msgs[ctx.startIdx] && state.msgs[ctx.startIdx].id) || "";
+        turnFp = fp;
+      },
       onStop: s => { turnStop = s; },
       onPhase: onPhase
     };
