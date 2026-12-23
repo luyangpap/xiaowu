@@ -2032,7 +2032,7 @@
                 <option value="1h">1 小时（推荐，隔一会儿再回也能命中）</option>
                 <option value="5m">5 分钟（总是连着聊时略省）</option>
               </select>
-              <p class="ftip">只对 Claude 原生格式生效。1 小时档写入缓存的单价是 5 分钟档的 1.6 倍，但隔 5 到 60 分钟再回消息时不用整段重写，通常更省。压缩前情、换模型或思考强度、开关联网、改人设 / 记忆 / 书单 / 备忘、发新图片时会整段重写一次，属于正常现象。</p>
+              <p class="ftip">只对 Claude 原生格式生效。1 小时档写入缓存的单价是 5 分钟档的 1.6 倍，但隔 5 到 60 分钟再回消息时不用整段重写，通常更省。换模型或思考强度、开关联网、改人设、发新图片时会整段重写一次，属于正常现象。新记忆、书单、备忘和纪念日的变动会先附在消息末尾发过去，压缩前情也尽量等缓存过期了再做，都不打断缓存。</p>
             </div>
             <button class="toggle-row" id="compactToggle" type="button" role="switch" aria-checked="true">
               <span>自动分段压缩上下文<small id="compactSummaryHint">攒满一批旧对话自动压成前情提要，不断片且保缓存</small></span>
@@ -7227,26 +7227,67 @@ function buildTurnNotes(recentMsgs, extra) {
   return expandMacros(lines.join("\n"));
 }
 
-function buildSystemPrompt() {
-  const p = state.profile;
-  const presetObj = STYLE_PRESETS.find(x => x.id === state.cfg.preset);
-  const mems = (state.memories || [])
-    .filter(m => m.enabled && !isTriggeredMemory(m))
-    .slice()
-    .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
-    .map(memoryLine)
-    .join("\n");
+// 设定里会变的资料：常驻记忆、纪念日、书单、备忘。n 是名字，s 是发给模型的整行
+function sysFacts() {
   const today = todayStr();
-  const annis = (state.anniversaries || []).map(a => {
-    const info = calcAnniInfo(a, today);
-    return a.title + "（" + a.date + "）：" + info.summary + (info.nextText ? "，" + info.nextText : "");
-  }).join("；");
-  const books = (state.books && state.books.length)
-    ? state.books.map(b => b.title + (b.author ? "（" + b.author + "）" : "") + "［" + b.status + "］").join("；")
-    : "（暂无）";
-  const memos = (state.todos && state.todos.length)
-    ? state.todos.map(t => (t.done ? "［已完成］" : (t.star ? "［★要紧］" : "［未完成］")) + t.text + (t.due ? "（截止" + t.due + "）" : "")).join("；")
-    : "（暂无）";
+  return {
+    mems: (state.memories || [])
+      .filter(m => m.enabled && !isTriggeredMemory(m))
+      .slice()
+      .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0))
+      .map(m => ({ n: "[" + m.cat + "] " + m.title, s: memoryLine(m) })),
+    annis: (state.anniversaries || []).map(a => {
+      const info = calcAnniInfo(a, today);
+      return { n: a.title, s: a.title + "（" + a.date + "）：" + info.summary + (info.nextText ? "，" + info.nextText : "") };
+    }),
+    books: (state.books || []).map(b => {
+      const n = b.title + (b.author ? "（" + b.author + "）" : "");
+      return { n: n, s: n + "［" + b.status + "］" };
+    }),
+    memos: (state.todos || []).map(t => ({
+      n: t.text,
+      s: (t.done ? "［已完成］" : (t.star ? "［★要紧］" : "［未完成］")) + t.text + (t.due ? "（截止" + t.due + "）" : "")
+    }))
+  };
+}
+// 和设定里那版资料比，把之后的变动写成一段附注；没有变动就是空串
+function factsNote(old, now) {
+  const diff = (a, b, norm, alive) => {
+    const had = new Set(a.map(x => norm(x.s)));
+    const has = new Set(b.map(x => norm(x.s)).concat(alive));
+    const add = b.filter(x => !had.has(norm(x.s)));
+    const renewed = new Set(add.map(x => x.n)), left = new Set(b.map(x => x.n));
+    // 名字还在的算改动，只写新的样子；名字没了才算删掉。碰上重名就把整行写出来，免得误伤另一条
+    const gone = a.filter(x => !has.has(norm(x.s)) && !renewed.has(x.n));
+    return { add: add.map(x => x.s), gone: gone.map(x => left.has(x.n) ? x.s : x.n) };
+  };
+  const same = s => s, bare = s => s.slice(1); // 记忆行开头的 ★ / • 只是标记，单改置顶不算变动
+  const triggered = (state.memories || []).filter(m => m.enabled && isTriggeredMemory(m)).map(m => bare(memoryLine(m)));
+  const mem = diff(old.mems, now.mems, bare, triggered);
+  const book = diff(old.books, now.books, same, []);
+  const memo = diff(old.memos, now.memos, same, []);
+  const annis = f => f.annis.map(x => x.s).join("；");
+  const lines = [];
+  if (mem.add.length) lines.push("新的长期记忆（和设定里同名的，以这条为准）：\n" + mem.add.join("\n"));
+  if (mem.gone.length) lines.push("已经删掉的长期记忆（当作没有）：" + mem.gone.join("；"));
+  if (annis(old) !== annis(now)) lines.push("纪念日与日历今天是：" + (annis(now) || "（暂无）"));
+  if (book.add.length) lines.push("书单新增或改成：" + book.add.join("；"));
+  if (book.gone.length) lines.push("书单去掉了：" + book.gone.join("；"));
+  if (memo.add.length) lines.push("备忘新增或改成：" + memo.add.join("；"));
+  if (memo.gone.length) lines.push("备忘去掉了：" + memo.gone.join("；"));
+  if (!lines.length) return "";
+  return "【资料更新】设定里的记忆、纪念日、书单和备忘是稍早的版本，之后有这些变动，以这里为准，不用特意提起：\n" + lines.join("\n");
+}
+
+function buildSystemPrompt(facts) {
+  const p = state.profile;
+  const f = facts || sysFacts();
+  const presetObj = STYLE_PRESETS.find(x => x.id === state.cfg.preset);
+  const rows = (list, sep) => list.map(x => x.s).join(sep);
+  const mems = rows(f.mems, "\n");
+  const annis = rows(f.annis, "；");
+  const books = rows(f.books, "；") || "（暂无）";
+  const memos = rows(f.memos, "；") || "（暂无）";
 
   const blocks = [
     state.cfg.prompt || DEFAULT_PROMPT,
@@ -7545,17 +7586,46 @@ function fmtGap(ms) {
   const hr = Math.round(ms / 3600000);
   return hr < 48 ? hr + " 小时" : Math.round(hr / 24) + " 天";
 }
+function cacheTtlMs(ttl) { return ttl === "5m" ? 300000 : 3600000; }
+// 走 Claude 格式、且上一轮的用量里看得到缓存读写，才谈得上「别打断缓存」；其余情况都按老规矩来
+function cacheUsable(fmt) {
+  const fp = loadCacheFp();
+  return (fmt || state.cfg.fmt) === "claude" && !!fp && fp.on !== 0;
+}
+// 上一轮写下的缓存现在还在不在
+function cacheIsHot() {
+  if (!cacheUsable()) return false;
+  const fp = loadCacheFp(), gap = Date.now() - (fp.t || 0);
+  return gap >= 0 && gap <= cacheTtlMs(fp.ttl);
+}
+// 这一轮的设定发哪一版。设定排在请求最前面，改一个字后面就要全部重写；所以缓存还热时照旧发上一轮那版，
+// 资料的变动写进末尾附注（缓存断点之后）。缓存过期、人设改过、或变动攒得太长时，才按最新资料重拼
+const FACTS_NOTE_MAX = 1600;
+function planPrompt() {
+  const now = sysFacts();
+  const fp = cacheIsHot() ? loadCacheFp() : null;
+  if (fp && fp.facts) {
+    try {
+      const old = buildSystemPrompt(fp.facts);
+      const note = strHash(old) === fp.sys ? factsNote(fp.facts, now) : null;
+      if (note !== null && note.length <= FACTS_NOTE_MAX) return { hot: true, sys: old, facts: fp.facts, note: note };
+    } catch (e) { /* 存下的旧资料读不懂，就按最新的来 */ }
+  }
+  const sys = buildSystemPrompt(now);
+  return { hot: !!fp && strHash(sys) === fp.sys, sys: sys, facts: now, note: "" };
+}
 function cacheWhyOf(prev, cur, compacted, u) {
   if (!prev || !cur || !u || !(u.cw > 0)) return "";
   const totalIn = (u.inp || 0) + (u.cr || 0) + (u.cw || 0);
   if (!totalIn || (u.cr || 0) / totalIn >= 0.6) return "";
+  // 先看间隔：缓存过期了，别的改动都是趁这时候一起做的，不是原因
+  const gap = (cur.t || 0) - (prev.t || 0);
+  if (gap > cacheTtlMs(prev.ttl)) return "隔了 " + fmtGap(gap) + "，缓存过期" + (compacted ? "，顺便压了前情" : "");
   if (prev.model !== cur.model) return "换了模型";
   if (prev.tools !== cur.tools) return "开关了联网搜索";
   if (prev.ttl !== cur.ttl) return "改了缓存时长";
-  if (prev.sys !== cur.sys) return "人设、记忆或资料有改动";
+  if (prev.sys !== cur.sys) return "人设或资料有改动";
   if (prev.eff !== cur.eff) return "换了思考强度";
-  const gap = (cur.t || 0) - (prev.t || 0);
-  if (gap > (prev.ttl === "5m" ? 300000 : 3600000)) return "隔了 " + fmtGap(gap) + "，缓存过期";
   const pm = Array.isArray(prev.msgs) ? prev.msgs : [], cm = Array.isArray(cur.msgs) ? cur.msgs : [];
   let d = -1;
   for (let i = 0; i < pm.length; i++) { if (cm[i] !== pm[i]) { d = i; break; } }
@@ -7658,6 +7728,23 @@ function compactTriggerOf(keep) {
   const k = clampCtx(keep);
   return k + compactBatchOf(k);
 }
+// 能用缓存时分两种门槛（模拟过轻聊、常聊、猛聊三种节奏，这两个数附近最省）：
+// 缓存已经过期、反正要整段重写，多攒半批就顺手压掉；还热着就拖，多带的条数按缓存读取价算，比重写便宜得多
+function compactIdleOf(keep) {
+  const k = clampCtx(keep);
+  return k + Math.max(12, Math.round(compactBatchOf(k) / 2));
+}
+function compactHotOf(keep) {
+  const k = clampCtx(keep);
+  return k + Math.max(160, Math.min(240, 80 + Math.round(k * 0.6)));
+}
+const HOT_TAIL_CHARS = 120000; // 正文特别长时不拖，免得超出模型的上下文
+function compactDue(keep, hot) {
+  const tail = uncompactedTail();
+  if (!hot) return tail.length >= (cacheUsable() ? compactIdleOf(keep) : compactTriggerOf(keep));
+  if (tail.length >= compactHotOf(keep)) return true;
+  return tail.length >= compactTriggerOf(keep) && tail.reduce((n, m) => n + String((m && m.text) || "").length, 0) > HOT_TAIL_CHARS;
+}
 function compactAnchorIndex() {
   const c = state.compact;
   if (!c || !c.summary || !Array.isArray(state.msgs) || !state.msgs.length) return -1;
@@ -7724,11 +7811,11 @@ function buildCompactTranscript(msgs) {
   const me = names.me;
   const her = names.her;
   const valid = msgs.filter(m => m && !String(m.text || "").startsWith("（信号断了"));
-  const capped = valid.length > 200 ? valid.slice(-200) : valid;
+  const capped = valid.length > 260 ? valid.slice(-260) : valid;
   const skipped = valid.length - capped.length;
   const lines = [];
   let chars = 0;
-  const MAX_CHARS = 40000;
+  const MAX_CHARS = 60000;
   let prevDay = "";
   for (let i = capped.length - 1; i >= 0; i--) {
     const m = capped[i];
@@ -7828,9 +7915,10 @@ function buildChatContext() {
     return { sysMsgs: merged, apiMsgs: merged, startIdx: state.msgs.length - slice.length };
   }
   const anchor = compactAnchorIndex();
-  const trigger = compactTriggerOf(keep);
   let rawTail = state.msgs.slice(anchor + 1);
-  if (rawTail.length > trigger + 12) rawTail = rawTail.slice(-keep);
+  // 压缩一直没成功时的护栏：一次丢掉一整批，起点停住不动；每轮往前滑一点的话，缓存会轮轮对不上
+  const step = (cacheUsable() ? compactHotOf(keep) : compactTriggerOf(keep)) + 12 - keep;
+  if (rawTail.length > keep + step) rawTail = rawTail.slice(Math.floor((rawTail.length - keep) / step) * step);
   const startIdx = state.msgs.length - rawTail.length;
   const sysMsgs = mergeConsecutiveMessages(rawTail);
   if (state.compact && state.compact.summary) {
@@ -7861,7 +7949,6 @@ async function runContextCompact(opt) {
   const baseCfg = o.cfgOverride || state.cfg;
   if (!baseCfg.url || !baseCfg.key) throw new Error("未填写接口地址或密钥");
   const keep = clampCtx(baseCfg.context_turns);
-  const trigger = compactTriggerOf(keep);
   const anchor = compactAnchorIndex();
   const tail = state.msgs.slice(anchor + 1);
   let cut = 0;
@@ -7871,7 +7958,7 @@ async function runContextCompact(opt) {
     cut = pickCompactCut(tail, targetKeep);
     if (!cut) cut = Math.max(2, tail.length - targetKeep);
   } else {
-    if (tail.length < trigger) return { compacted: false };
+    if (tail.length < compactIdleOf(keep)) return { compacted: false }; // 该不该压由 compactDue 定，这里只兜底
     cut = pickCompactCut(tail, keep);
     if (!cut) return { compacted: false };
   }
@@ -7886,10 +7973,10 @@ async function runContextCompact(opt) {
     const me = names.me;
     const her = names.her;
     const prevChs = (state.compact && Array.isArray(state.compact.chapters)) ? state.compact.chapters.slice() : [];
-    const lenCap = Math.min(900, Math.max(220, Math.round(toCompact.length * 10)));
+    const lenCap = Math.min(1800, Math.max(220, Math.round(toCompact.length * 10)));
     const sys = "你是一位严谨的对话记录整理助手。请把下面这一段" + me + "与" + her + "的新对话，写成「前情提要」里新的一章，供以后续聊时回忆。\n"
       + "要求：\n"
-      + "1. 只写这一段新对话里发生的事，不要复述「前文」里已有的内容；用客观精炼的简体中文，按时间顺序写成 1 到 3 个自然段，" + lenCap + " 字以内；\n"
+      + "1. 只写这一段新对话里发生的事，不要复述「前文」里已有的内容；用客观精炼的简体中文，按时间顺序写成 " + (lenCap > 900 ? "2 到 5" : "1 到 3") + " 个自然段，" + lenCap + " 字以内；\n"
       + "2. 重点保留：具体发生的事和时间、聊过的话题与结论、双方的情绪和相处进展、刚做出的约定和没聊完的悬念；\n"
       + "3. 严格依据给定记录，绝不编造未发生的事；不要输出标题、章节号、日期标签、开场白、Markdown 代码块或 ||| 分隔符，直接输出这一章的正文；\n"
       + "4. 分清主客：记录里「" + me + "」是用户本人，「" + her + "」是 AI 角色；每行里的「我」指该行的说话人，「你」指另一方。"
@@ -7903,7 +7990,7 @@ async function runContextCompact(opt) {
     const raw = await callLLMRaw(sys, [{ role: "user", text: userText }], {
       cfgOverride: compactCfg,
       stream: false,
-      maxTokens: 2000,
+      maxTokens: lenCap > 900 ? 4000 : 2000,
       temperature: 0.3,
       signal: o.signal,
       onUsage: u => { cUsage = u; }
@@ -7915,7 +8002,7 @@ async function runContextCompact(opt) {
     const nextNo = prevChs.reduce((mx, ch) => Math.max(mx, ch.kind === "chapter" ? ch.no : 0), 0) + 1;
     let chs = prevChs.concat([{ kind: "chapter", no: nextNo, from: toCompact[0].t || 0, to: lastMsg.t || Date.now(), text: cleaned }]);
     try {
-      const folded = await foldOldChapters(chs, compactCfg, o.signal, names);
+      const folded = await foldOldChapters(chs, compactCfg, o.signal, names, o.hot);
       if (folded) chs = folded;
     } catch (fe) { /* 合并远期回忆失败就先不合并，下次压缩再试 */ }
     state.compact = {
@@ -7927,16 +8014,18 @@ async function runContextCompact(opt) {
       updatedAt: Date.now()
     };
     save();
-    if (state.cfg.autoMemory) autoMemoryFromBatch(built.text, names).catch(() => {});
+    if (state.cfg.autoMemory) autoMemoryFromBatch(built.text, names, toCompact.length).catch(() => {});
     return { compacted: true, added: toCompact.length, total: state.compact.count, summary: state.compact.summary };
   } finally {
     compactRunning = false;
   }
 }
 // 章节总字数或章数超了，就把最早的几章（最新 4 章不动）并成一段「远期回忆」
-async function foldOldChapters(chs, cfg, signal, names) {
+async function foldOldChapters(chs, cfg, signal, names, hot) {
   const total = chs.reduce((n, ch) => n + ch.text.length, 0);
-  if (total <= CHAPTER_CHAR_BUDGET && chs.length <= CHAPTER_MAX) return null;
+  // 并章会改写最前面的几章，缓存还热时多容一半，留到缓存过期那次再并
+  const room = hot ? 1.5 : 1;
+  if (total <= CHAPTER_CHAR_BUDGET * room && chs.length <= CHAPTER_MAX * room) return null;
   const target = CHAPTER_CHAR_BUDGET * 0.6;
   let rest = total, k = 0;
   while (k < chs.length - 4 && (rest > target || chs.length - k > CHAPTER_MAX * 0.6)) { rest -= chs[k].text.length; k++; }
@@ -7961,10 +8050,11 @@ function memKey(s) { return String(s || "").replace(/[\s，。！？、,.!?:：�
 function memoryDedupeList() {
   return (state.memories || []).slice(0, 200).map(m => "- " + m.title + "：" + String(m.content || "").slice(0, 60)).join("\n") || "（空）";
 }
-// 压缩时顺便沉淀长期记忆：从刚压进前情的那批对话里提炼 0～4 条，直接收进记忆库并标「AI 记」
-async function autoMemoryFromBatch(transcript, names) {
+// 压缩时顺便沉淀长期记忆：从刚压进前情的那批对话里提炼几条，直接收进记忆库并标「AI 记」。一批越长，能记的条数越多
+async function autoMemoryFromBatch(transcript, names, count) {
   if (!state.cfg.key || !state.cfg.url || !transcript) return;
-  const sys = "你是严谨的长期记忆整理助手。请从下面这段双人聊天记录里，提炼 0 到 4 条真正值得长期记住的新事实、彼此约定、个人偏好或重要经历；没有就输出空数组 []。\n"
+  const cap = Math.min(8, Math.max(4, Math.round((count || 0) / 25)));
+  const sys = "你是严谨的长期记忆整理助手。请从下面这段双人聊天记录里，提炼 0 到 " + cap + " 条真正值得长期记住的新事实、彼此约定、个人偏好或重要经历；没有就输出空数组 []。\n"
     + "不要重复已有记忆，也不要记一次性的寒暄和琐事；不要编造聊天里没说过的话。\n"
     + "严格只输出一个 JSON 数组，不要有任何额外文字或代码块，每个元素格式：\n"
     + '{"title":"不超过14字的标题","cat":"核心约定|彼此偏好|重要往事|日常碎片","content":"1到2句简洁准确的客观陈述","keys":["只有日常碎片需要：2到4个触发关键词"]}';
@@ -7972,7 +8062,7 @@ async function autoMemoryFromBatch(transcript, names) {
     + "\ncontent 里一律写明主语（用「" + names.me + "」或「" + names.her + "」），不要用「我」「你」「他」「她」，别把两人的事实、偏好和约定写反。"
     + "\n\n【已有记忆】\n" + memoryDedupeList() + "\n\n【聊天记录】\n" + transcript;
   let usage = null;
-  const raw = await callLLMRaw(sys, [{ role: "user", text: userPrompt }], { stream: false, maxTokens: 1200, temperature: 0.3, effort: "", onUsage: u => { usage = u; } });
+  const raw = await callLLMRaw(sys, [{ role: "user", text: userPrompt }], { stream: false, maxTokens: cap > 4 ? 2000 : 1200, temperature: 0.3, effort: "", onUsage: u => { usage = u; } });
   logHelperCost(usage, "memory");
   const mm = String(raw || "").match(/\[[\s\S]*\]/);
   let arr = [];
@@ -7980,7 +8070,7 @@ async function autoMemoryFromBatch(transcript, names) {
   const seen = new Set();
   (state.memories || []).forEach(m => { seen.add(memKey(m.title)); seen.add(memKey(m.content)); });
   const added = [];
-  (Array.isArray(arr) ? arr : []).slice(0, 4).forEach(x => {
+  (Array.isArray(arr) ? arr : []).slice(0, cap).forEach(x => {
     if (!x || typeof x !== "object") return;
     const keys = Array.isArray(x.keys) ? x.keys : [];
     const item = normMemory(Object.assign({}, x, { triggers: x.cat === "日常碎片" ? keys : [], source: "auto" }));
@@ -8000,13 +8090,16 @@ function updateCompactHint() {
   const el = $("#compactSummaryHint");
   if (!el) return;
   const keep = clampCtx($("#cfgCtx") ? $("#cfgCtx").value : state.cfg.context_turns);
-  const trigger = compactTriggerOf(keep);
+  const lazy = cacheUsable($("#cfgFmt").value);
+  const trigger = lazy ? compactIdleOf(keep) : compactTriggerOf(keep);
   const tailCnt = uncompactedTail().length;
   const c = state.compact;
   if (c && c.summary) {
     const cnt = c.count || (compactAnchorIndex() + 1);
     const chN = (Array.isArray(c.chapters) && c.chapters.length) || 1;
-    el.textContent = "已压缩 " + cnt + " 条 · " + chN + " 段（" + c.summary.length + " 字）· 待攒 " + tailCnt + "/" + trigger + " 条";
+    el.textContent = "已压缩 " + cnt + " 条 · " + chN + " 段（" + c.summary.length + " 字）· 待攒 " + tailCnt + "/" + trigger + " 条" + (lazy ? "，攒满后等缓存过期再压，最多拖到 " + compactHotOf(keep) + " 条" : "");
+  } else if (lazy) {
+    el.textContent = "攒满 " + trigger + " 条后等缓存过期再压成提要，最多拖到 " + compactHotOf(keep) + " 条（当前 " + tailCnt + " 条）";
   } else {
     el.textContent = "攒满 " + trigger + " 条自动把最早 " + compactBatchOf(keep) + " 条压成提要（当前 " + tailCnt + "/" + trigger + "）";
   }
@@ -8464,7 +8557,7 @@ async function triggerReply(opt) {
   let accumulated = "";
   const searchSources = [];
   let turnUsage = null;
-  let turnFp = null, turnCompacted = false;
+  let turnFp = null, turnCompacted = false, turnBegan = false;
   const turnModel = state.cfg.model || DEFAULT_MODEL;
   let turnStop = "";
   let replySaved = false;
@@ -8475,6 +8568,7 @@ async function triggerReply(opt) {
     if (thinkTimer) { clearInterval(thinkTimer); thinkTimer = null; }
   }
   function onPhase(ph) {
+    turnBegan = true;
     if (ph !== "thinking" || thinkTimer || accumulated) return;
     const t0 = Date.now();
     const tick = () => showTyping(true, herName() + "正在想 · " + Math.max(1, Math.round((Date.now() - t0) / 1000)) + " 秒");
@@ -8485,7 +8579,9 @@ async function triggerReply(opt) {
   async function callReply(sys, msgs, opt2) {
     for (let attempt = 0; ; attempt++) {
       try {
-        return await callLLMRaw(sys, msgs, opt2);
+        const r = await callLLMRaw(sys, msgs, opt2);
+        turnBegan = true;
+        return r;
       } catch (e) {
         if (accumulated.trim() || attempt >= 2 || !isRetryableError(e)) throw e;
         const ra = Number(e.retryAfter) || 0;
@@ -8509,6 +8605,7 @@ async function triggerReply(opt) {
 
   function updateLiveBubbles(fullText) {
     stopThinkClock();
+    turnBegan = true;
     accumulated = fullText;
     const parts = stripMoodLive(fullText).split(/\s*\|\|\|\s*/);
     showTyping(false);
@@ -8560,12 +8657,12 @@ async function triggerReply(opt) {
       return;
     }
 
+    const plan = planPrompt();
     if (state.cfg.autoCompact && Date.now() >= compactCooldownUntil) {
-      const keep = clampCtx(state.cfg.context_turns);
-      if (uncompactedTail().length >= compactTriggerOf(keep)) {
+      if (compactDue(clampCtx(state.cfg.context_turns), plan.hot)) {
         showTyping(true, herName() + "正在整理前情…");
         try {
-          const cr = await runContextCompact({ signal: activeAbort.signal });
+          const cr = await runContextCompact({ signal: activeAbort.signal, hot: plan.hot });
           if (cr && cr.compacted) {
             turnCompacted = true;
             renderChat();
@@ -8592,7 +8689,7 @@ async function triggerReply(opt) {
     if (tOpt.nudge && (!recent.length || recent[recent.length - 1].role === "assistant")) {
       recent.push({ role: "user", text: NUDGE_TEXT, img: null, sticker: null, files: [] });
     }
-    const sysRule = buildSystemPrompt();
+    const sysRule = plan.sys;
     let searchAddon = "";
     let useNativeSearch = false;
 
@@ -8624,7 +8721,7 @@ async function triggerReply(opt) {
 
     const llmOpt = {
       cache: true,
-      tail: buildTurnNotes(ctx.sysMsgs, [searchAddon, buildRecallNote(ctx.startIdx, speakerNames())].filter(Boolean).join("\n")),
+      tail: buildTurnNotes(ctx.sysMsgs, [plan.note, searchAddon, buildRecallNote(ctx.startIdx, speakerNames())].filter(Boolean).join("\n")),
       stream: !!state.cfg.stream,
       signal: activeAbort.signal,
       nativeSearch: useNativeSearch,
@@ -8634,12 +8731,14 @@ async function triggerReply(opt) {
         if (turnFp && turnUsage) {
           const why = cacheWhyOf(loadCacheFp(), turnFp, turnCompacted, turnUsage);
           if (why) turnUsage = Object.assign({}, turnUsage, { why: why });
+          turnFp.on = (turnUsage.cr || turnUsage.cw) ? 1 : 0;
           saveCacheFp(turnFp);
           turnFp = null;
         }
       },
       onCacheFp: fp => {
         fp.tailFirst = (state.msgs[ctx.startIdx] && state.msgs[ctx.startIdx].id) || "";
+        fp.facts = plan.facts;
         turnFp = fp;
       },
       onStop: s => { turnStop = s; },
@@ -8729,6 +8828,9 @@ async function triggerReply(opt) {
       showReplyError((err && err.message) || String(err));
     }
   } finally {
+    // 中途停下、断线、或这次没报用量：请求已经到了上游，缓存也写了，指纹照样记，不然下一轮会拿更早的那次来比
+    const lastFp = turnFp && turnBegan ? loadCacheFp() : null;
+    if (lastFp && lastFp.on) saveCacheFp(Object.assign(turnFp, { on: 1 }));
     stopThinkClock();
     showTyping(false);
     sending = false;
@@ -8843,6 +8945,7 @@ function bindEvents() {
     tipTimer = setTimeout(maybeLongPressTip, 340);
   });
   bindSwipeToQuote($("#chatBox"));
+  bindLongPressGuard();
   bindLongPressMenu($("#chatBox"));
   $("#actGrid").addEventListener("click", e => {
     const b = e.target.closest("[data-mact]");
@@ -9123,7 +9226,7 @@ function bindEvents() {
       $(sel).setAttribute("aria-checked", cur ? "false" : "true");
     });
   });
-  $("#cfgCtx").addEventListener("change", updateCompactHint);
+  ["#cfgCtx", "#cfgFmt"].forEach(q => $(q).addEventListener("change", updateCompactHint));
   $("#compactNowBtn").addEventListener("click", onManualCompactClick);
   $("#compactClearBtn").addEventListener("click", onClearCompactClick);
   $("#anniStripToggle").addEventListener("click", () => {
@@ -9240,6 +9343,24 @@ function lpFire(el) {
   try { localStorage.setItem("xiaoKePhone_tip_lp", "1"); } catch (e) {}
   openMsgAction(el.dataset.msgid);
 }
+// 计时一到菜单就弹出来了，这时手指往往还没抬：抬手那一下会点到菜单后面的遮罩把它关掉，或者正好落在某个按钮上。
+// 从弹出到抬手后的 0.4 秒内吞掉这一下；下一次按下就解除，键盘和读屏触发的点击（detail 为 0）不受影响
+let lpHold = false, lpHoldTimer = null;
+function setLpHold(on) { clearTimeout(lpHoldTimer); lpHold = on; }
+function bindLongPressGuard() {
+  document.addEventListener("pointerdown", () => setLpHold(false), true);
+  ["pointerup", "pointercancel"].forEach(ev => document.addEventListener(ev, () => {
+    if (!lpHold) return;
+    clearTimeout(lpHoldTimer);
+    lpHoldTimer = setTimeout(() => setLpHold(false), 400);
+  }, true));
+  document.addEventListener("click", e => {
+    if (!lpHold || !e.detail) return;
+    setLpHold(false);
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+}
 function bindLongPressMenu(box) {
   let timer = null, sx = 0, sy = 0;
   const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
@@ -9249,7 +9370,11 @@ function bindLongPressMenu(box) {
     if (!t) return;
     cancel();
     sx = e.clientX; sy = e.clientY;
-    timer = setTimeout(() => { timer = null; lpFire(t); }, 450);
+    timer = setTimeout(() => {
+      timer = null;
+      lpFire(t);
+      if (layerStack.indexOf("msgAction") >= 0) setLpHold(true);
+    }, 450);
   }, { passive: true });
   box.addEventListener("pointermove", e => {
     if (timer && (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8)) cancel();
