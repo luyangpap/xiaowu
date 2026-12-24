@@ -62,14 +62,15 @@
     --c0: #D5732E; --c1: #5C917B; --c2: #C3655C; --c3: #7A80A0;
     --shadow-sm: 0 1px 2px rgba(74, 48, 24, .06), 0 2px 8px rgba(74, 48, 24, .05);
     --shadow-md: 0 6px 18px rgba(74, 48, 24, .09), 0 1px 3px rgba(74, 48, 24, .06);
+    --shadow-bub: 0 1px 2px rgba(74, 48, 24, .09), 0 3px 12px rgba(74, 48, 24, .08);
     --shadow-lg: 0 24px 60px rgba(60, 36, 16, .20), 0 6px 16px rgba(60, 36, 16, .08);
     --overlay: rgba(38, 24, 14, .36);
     --toast-bg: rgba(45, 32, 23, .9);
     --toast-fg: #FBF5EC;
     --danger: #B03A2A;
     --danger-bg: #B5402D;
-    --grain-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .22 0 0 0 0 .12 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    --grain-o: .32;
+    --grain-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .22 0 0 0 0 .12 0 0 0 2.2 -.95'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --grain-o: .12;
     --mote: 255, 196, 128;
     --hl: rgba(255, 255, 255, .7);
     color-scheme: light;
@@ -106,7 +107,7 @@
     --memo-0: #3A301F; --memo-1: #3B2A22; --memo-2: #2C3326; --memo-3: #352C24; --memo-text: #EFE3D0;
     --tape: rgba(217, 174, 98, .26);
     --c0: #EDA661; --c1: #84B6A1; --c2: #E28F86; --c3: #A6ACC9;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .18);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .28), 0 2px 8px rgba(0, 0, 0, .18); --shadow-bub: var(--shadow-sm);
     --shadow-md: 0 6px 18px rgba(0, 0, 0, .32), 0 1px 3px rgba(0, 0, 0, .2);
     --shadow-lg: 0 24px 60px rgba(0, 0, 0, .5), 0 6px 16px rgba(0, 0, 0, .3);
     --overlay: rgba(0, 0, 0, .55);
@@ -133,7 +134,7 @@
     --tape: rgba(214, 128, 92, .38);
     --c0: #CA5A33; --c1: #5E8F72; --c2: #B85458; --c3: #7E7896;
     --mote: 255, 170, 120;
-    --grain-o: .34;
+    --grain-o: .13;
   }
   /* 墨玉书斋 */
   body.theme-ink {
@@ -149,6 +150,7 @@
     --memo-0: #2A322E; --memo-1: #30302A; --memo-2: #24302C; --memo-3: #2E2C27; --memo-text: #EAE4D8;
     --tape: rgba(205, 173, 107, .24);
     --c0: #E6A35C; --c1: #7FC0A6; --c2: #DE9188; --c3: #A2AED0;
+    --shadow-bub: var(--shadow-sm);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3), 0 2px 8px rgba(0, 0, 0, .2);
     --shadow-md: 0 6px 18px rgba(0, 0, 0, .36), 0 1px 3px rgba(0, 0, 0, .22);
     --shadow-lg: 0 24px 60px rgba(0, 0, 0, .55), 0 6px 16px rgba(0, 0, 0, .3);
@@ -175,6 +177,7 @@
     --memo-0: #3A2E2C; --memo-1: #3C2833; --memo-2: #2E2B33; --memo-3: #382C2A; --memo-text: #F4E9E5;
     --tape: rgba(229, 178, 116, .26);
     --c0: #F2A260; --c1: #8CC2AE; --c2: #EE8FA0; --c3: #A9A6DA;
+    --shadow-bub: var(--shadow-sm);
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3), 0 2px 8px rgba(0, 0, 0, .2);
     --shadow-md: 0 6px 18px rgba(0, 0, 0, .36), 0 1px 3px rgba(0, 0, 0, .22);
     --shadow-lg: 0 24px 60px rgba(0, 0, 0, .55), 0 6px 16px rgba(0, 0, 0, .3);
@@ -395,8 +398,8 @@
   .divider::after { transform: scaleX(-1); }
   .intro { font-family: var(--serif); letter-spacing: .24em; }
 
-  .row { display: flex; align-items: flex-end; gap: 8px; margin-top: 4px; position: relative; touch-action: pan-y; }
-  .row.first { margin-top: 14px; }
+  .row { display: flex; align-items: flex-end; gap: 8px; margin-top: 3px; position: relative; touch-action: pan-y; }
+  .row.first { margin-top: 16px; }
   .row.me { justify-content: flex-end; }
   .row.anim { animation: msgIn .42s var(--spring) both; }
   .row.me.anim { transform-origin: 100% 100%; }
@@ -412,7 +415,7 @@
     box-shadow: 0 0 0 1px var(--line-2);
   }
   .av-gap { width: 32px; flex-shrink: 0; }
-  .stack { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 76%; min-width: 0; }
+  .stack { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; max-width: 76%; min-width: 0; }
   .row.me .stack { align-items: flex-end; }
   .quote-chip {
     font-size: 12px; line-height: 1.45; color: var(--text2);
@@ -423,17 +426,22 @@
   .bubble {
     position: relative; padding: 9px 14px 10px; font-size: 15px; line-height: 1.65; letter-spacing: .01em;
     white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere;
-    transition: background-color .3s, color .3s, border-color .3s, box-shadow .3s, transform .2s var(--ease);
+    transition: background-color .3s, color .3s, border-color .3s, box-shadow .3s, border-radius .25s, transform .2s var(--ease);
     cursor: pointer; user-select: text;
   }
   .row.her .bubble {
     background: var(--her-bg); color: var(--text); border: 1px solid var(--line);
-    border-radius: 6px 20px 20px 20px; box-shadow: var(--shadow-sm), 0 1px 0 var(--hl) inset;
+    border-radius: 6px 20px 20px 20px; box-shadow: var(--shadow-bub), 0 1px 0 var(--hl) inset;
   }
   .row.me .bubble {
     background: var(--me-bg); color: var(--me-text);
     border-radius: 20px 6px 20px 20px; box-shadow: var(--shadow-sm), 0 1px 0 rgba(255, 255, 255, .25) inset;
   }
+  /* 同一个人连着说的几句：靠头像那侧的圆角收小。tied / joined / apart 由 appendMessage 打标记，
+     别改成 :has()：长对话里每冒一个字都要整页重算样式，会卡 */
+  .row.her.tied .stack > .bubble, .row.her.tied .stack > .file-card, .row.her .stack > .joined { border-bottom-left-radius: 6px; }
+  .row.me.tied .stack > .bubble, .row.me.tied .stack > .file-card, .row.me .stack > .joined { border-bottom-right-radius: 6px; }
+  .row.apart { margin-top: 9px; }
   /* 暗色主题：我方气泡更通透，内嵌代码块不再是一块黑 */
   body.theme-night .row.me .bubble, body.theme-ink .row.me .bubble, body.theme-dusk .row.me .bubble {
     border: 1px solid rgba(255, 236, 214, .09); box-shadow: var(--shadow-sm), 0 1px 0 rgba(255, 240, 225, .08) inset;
@@ -543,7 +551,7 @@
     transition: background-color .18s, border-color .18s, color .18s;
   }
   .effort-chip.active { background: var(--text); border-color: var(--text); color: var(--bg); }
-  .more-sub { margin-left: auto; max-width: 88px; font-size: 11px; color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 6px; }
+  .more-sub { margin-left: auto; max-width: 124px; font-size: 11px; color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 6px; }
   .sticker-msg {
     display: block; width: 128px; height: auto; max-height: 150px; object-fit: contain; cursor: pointer;
     filter: drop-shadow(0 4px 10px rgba(60, 36, 16, .14)); transition: transform .25s var(--spring);
@@ -736,19 +744,23 @@
   .stk-head strong { font-family: var(--serif); font-size: 13.5px; color: var(--text); letter-spacing: .08em; font-weight: 600; }
   .stk-grid {
     height: 236px; overflow-y: auto; padding: 6px 12px 12px;
-    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 8px; align-content: start;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; align-content: start;
     border-bottom: 1px solid var(--line);
   }
-  .stk-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; border-radius: 14px; padding: 2px; }
+  .stk-cell { display: block; min-width: 0; border-radius: 18px; }
   .stk-frame {
     position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; overflow: hidden;
     background: radial-gradient(circle at 50% 35%, var(--card), var(--card-2)); border: 1px solid var(--line);
-    display: grid; place-items: center; font-size: 12px; color: var(--text2);
+    display: grid; place-items: center; font-size: 12px; line-height: 1.4; text-align: center; color: var(--text2);
     transition: transform .25s var(--spring), box-shadow .25s, border-color .25s;
   }
-  .stk-frame img { width: 92%; height: 92%; object-fit: contain; display: block; }
+  .stk-frame img { width: 96%; height: 96%; object-fit: contain; display: block; }
+  /* 只有个别图上没写字，照着其他图的样子补一行 */
+  .stk-frame[data-cap]::after {
+    content: attr(data-cap); position: absolute; left: 0; right: 0; bottom: 3px; font-size: 11.5px; font-weight: 800; line-height: 1.25; color: #3A2417;
+    text-shadow: 1px 0 #FFFDF9, -1px 0 #FFFDF9, 0 1px #FFFDF9, 0 -1px #FFFDF9, 1px 1px #FFFDF9, -1px 1px #FFFDF9, 1px -1px #FFFDF9, -1px -1px #FFFDF9, 0 0 4px #FFFDF9;
+  }
   @media (hover: hover) { .stk-cell:hover .stk-frame { transform: translateY(-3px) rotate(-2deg); box-shadow: var(--shadow-md); border-color: var(--accent-2); } }
-  .stk-label { max-width: 100%; font-size: 10px; line-height: 1.3; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .stk-preview {
     position: absolute; left: 50%; bottom: calc(var(--comp-h) + 20px); z-index: 70; width: 196px; margin-left: -98px;
     padding: 14px 14px 12px; border-radius: 26px; text-align: center;
@@ -916,15 +928,14 @@
   .drawer {
     position: absolute; top: 0; right: 0; bottom: 0; width: 90%;
     display: flex; flex-direction: column; overflow: hidden; overflow: clip;
-    background: var(--bg); padding-top: env(safe-area-inset-top, 0px);
+    background: radial-gradient(90% 40% at 100% 0%, var(--glow-2), transparent 70%), var(--bg); padding-top: env(safe-area-inset-top, 0px);
     border-left: 1px solid var(--line);
     box-shadow: -18px 0 50px rgba(30, 18, 8, .22);
     transform: translateX(104%); transition: transform .38s var(--ease), background-color .4s;
   }
   .drawer::before {
     content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
-    background: radial-gradient(90% 40% at 100% 0%, var(--glow-2), transparent 70%), var(--grain-img);
-    background-size: auto, 180px 180px; opacity: 1;
+    background: var(--grain-img); background-size: 180px 180px; opacity: var(--grain-o);
   }
   .drawer > :not(.sheet):not(.fab):not(.sheet-mask) { position: relative; z-index: 1; }
   .layer.open .drawer { transform: none; }
@@ -971,21 +982,34 @@
   @keyframes shimmer { 0%, 70% { left: -40%; } 100% { left: 130%; } }
   .mem-ai-btn:disabled { opacity: .7; cursor: wait; }
   .mem-ai-btn:disabled .ic { animation: slowSpin 2s linear infinite; }
-  .mem-stats { display: flex; gap: 8px; }
-  .mem-statline { margin: -2px 2px 0; font-size: 11.5px; color: var(--text3); letter-spacing: .02em; }
-  .mem-statline b { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
-  /* 记忆库里的「记忆条目 / 前情章节」切换 */
-  .mem-views { display: flex; gap: 4px; padding: 3px; margin-bottom: 12px; border-radius: 13px; background: var(--card-2); border: 1px solid var(--line); }
-  .mem-view { flex: 1; height: 32px; border-radius: 10px; font-size: 12.5px; color: var(--text2); display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+  /* 顶上一行：左边切「记忆条目 / 前情章节」，右边两个小按钮，点了才展开搜索框或提炼卡片 */
+  .mem-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; margin-bottom: 8px; }
+  .mem-views { display: flex; gap: 16px; padding-left: 4px; }
+  .mem-view { position: relative; height: 38px; font-size: 14px; color: var(--text2); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
   .mem-view span { font-size: 11px; color: var(--text3); font-variant-numeric: tabular-nums; }
-  .mem-view.on { background: var(--card); color: var(--text); font-weight: 600; box-shadow: var(--shadow-sm); }
+  .mem-view::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 2.5px; border-radius: 2px; background: var(--accent-grad); transform: scaleX(0); }
+  .mem-view.on { color: var(--text); font-weight: 600; }
   .mem-view.on span { color: var(--accent); }
+  .mem-view.on::after { transform: none; }
+  .mem-tools { display: flex; gap: 6px; flex-shrink: 0; }
+  .mem-tool {
+    height: 34px; min-width: 34px; padding: 0 9px; border-radius: 17px; font-size: 12.5px; color: var(--text2);
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px; background: color-mix(in srgb, var(--text) 5%, transparent);
+  }
+  .mem-tool .ic { width: 17px; height: 17px; }
+  .mem-tool.on { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .mem-panel:not(:empty) { margin-bottom: 14px; }
+  .mem-panel > * { animation: fadeUp .25s var(--ease) both; }
+  /* 点开才露出来的操作栏（记忆、前情章节共用） */
+  .mem-fold { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .26s var(--ease), visibility 0s linear .26s; }
+  .mem-fold-in { min-height: 0; overflow: hidden; }
+  .open > .mem-fold { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows .26s var(--ease), visibility 0s; }
   /* 前情章节：时间线卡片 */
-  .ch-head { font-size: 11.5px; color: var(--text3); margin: 0 2px 12px; line-height: 1.6; }
-  .ch-head b { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
   .ch-list { position: relative; display: flex; flex-direction: column; gap: 12px; padding-left: 16px; }
   .ch-list::before { content: ""; position: absolute; left: 4px; top: 14px; bottom: 14px; width: 1.5px; border-radius: 2px; background: linear-gradient(var(--accent-2), var(--line-2)); opacity: .6; }
-  .ch-card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 11px 13px 9px; box-shadow: var(--shadow-sm); }
+  .ch-card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-sm); }
+  .ch-main { padding: 11px 13px 12px; cursor: pointer; }
+  .ch-card.editing { padding: 11px 13px 12px; }
   .ch-card::before { content: ""; position: absolute; left: -16px; top: 15px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--bg); }
   .ch-card.far { background: linear-gradient(160deg, var(--accent-soft), transparent 60%), var(--card); }
   .ch-card.far::before { background: var(--bg); border: 1.5px solid var(--accent-2); width: 8px; height: 8px; }
@@ -995,52 +1019,62 @@
   .ch-date { font-size: 11px; color: var(--text3); font-variant-numeric: tabular-nums; flex-shrink: 0; }
   .ch-text { font-size: 13.5px; line-height: 1.68; color: var(--text); white-space: pre-wrap; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
   .ch-card.open .ch-text { display: block; }
-  .ch-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line-2); }
+  .ch-foot { display: flex; align-items: center; justify-content: space-between; margin: 0 13px; padding: 6px 0 8px; border-top: 1px dashed var(--line-2); }
   .ch-len { font-size: 11px; color: var(--text3); font-variant-numeric: tabular-nums; }
-  .ch-edit { width: 100%; min-height: 150px; font-size: 13.5px; line-height: 1.65; resize: vertical; }
+  textarea.ch-edit { width: 100%; min-height: 150px; font-size: 13.5px; line-height: 1.65; resize: vertical; }
   .ch-edit-ops { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
   .divider.compact-mark { cursor: pointer; }
-  .mem-stat { flex: 1; padding: 8px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); }
-  .mem-stat strong { display: block; font-family: var(--serif); font-size: 18px; line-height: 1.2; color: var(--accent); }
-  .mem-stat span { font-size: 11px; color: var(--text2); }
   .mem-search-wrap { position: relative; }
   .mem-search-wrap .ic { position: absolute; left: 11px; top: 50%; width: 16px; height: 16px; margin-top: -8px; color: var(--text3); pointer-events: none; }
   .mem-search {
-    width: 100%; height: 38px; padding: 0 12px 0 34px; border-radius: 12px;
-    border: 1px solid var(--line); background: var(--card); font-size: 13.5px;
+    width: 100%; height: 40px; padding: 0 40px 0 34px; border-radius: 13px;
+    border: 1px solid var(--line); background: var(--card); font-size: 14px;
   }
+  .mem-search:focus-visible { outline: none; }
+  .mem-search::-webkit-search-cancel-button { display: none; }
+  .mem-search-x { position: absolute; right: 3px; top: 3px; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; color: var(--text3); }
+  .mem-search-wrap .mem-search-x .ic { position: static; margin: 0; width: 15px; height: 15px; }
   .mem-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  .cat-row { display: flex; gap: 6px; overflow-x: auto; padding: 1px 1px 3px; scrollbar-width: none; }
+  /* 分类做成索引标签，贴在册子这一页的上沿 */
+  .cat-row { position: relative; z-index: 1; display: flex; gap: 1px; padding: 0 13px; margin-bottom: -1px; overflow-x: auto; scrollbar-width: none; }
   .cat-row::-webkit-scrollbar { display: none; }
   .cat-pill {
-    flex-shrink: 0; padding: 5px 12px; border-radius: 999px; font-size: 12px;
-    border: 1px solid var(--line); background: var(--card); color: var(--text2);
-    display: inline-flex; align-items: center; gap: 5px;
+    position: relative; flex: 1 0 auto; height: 33px; padding: 1px 6px 0; font-size: 12px; color: var(--text2);
+    border: 1px solid transparent; border-bottom: 0; border-radius: 11px 11px 0 0;
   }
-  .cat-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--cc, var(--text3)); }
-  .cat-pill.active { background: var(--text); color: var(--bg); border-color: transparent; font-weight: 600; }
-  .mem-list { display: flex; flex-direction: column; gap: 10px; }
-  .mem-card {
-    position: relative; overflow: hidden;
-    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
-    padding: 12px 13px 10px 16px; box-shadow: var(--shadow-sm); transition: opacity .25s, border-color .25s, transform .25s var(--ease);
-  }
-  .mem-card::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3.5px; border-radius: 0 4px 4px 0; background: var(--cc, var(--accent)); }
-  .mem-card.pinned { border-color: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); background: linear-gradient(160deg, var(--accent-soft), transparent 55%), var(--card); }
-  .mem-card.off { opacity: .5; }
+  .cat-pill.active { background: var(--card); border-color: var(--line); color: var(--cc, var(--text)); font-weight: 600; }
+  .cat-pill.active::before { content: ""; position: absolute; left: 9px; right: 9px; top: -1px; height: 2.5px; border-radius: 0 0 3px 3px; background: var(--cc, var(--accent)); }
+  @media (max-width: 380px) { .cat-row { padding: 0 9px; } .cat-pill { padding: 1px 4px 0; } }
+  .mem-page { overflow: hidden; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-sm); }
+  .mem-page .empty-tip { padding: 34px 14px 38px; }
+  .mem-card { position: relative; transition: background-color .25s; }
+  .mem-card::before { content: ""; position: absolute; left: 14px; top: 20px; width: 7px; height: 7px; border-radius: 50%; background: var(--cc, var(--accent)); }
+  .mem-card + .mem-card::after { content: ""; position: absolute; left: 32px; right: 14px; top: 0; height: 1px; background: var(--line); }
+  .mem-card.pinned::before { display: none; }
+  .mem-pin { position: absolute; left: 9px; top: 15px; width: 17px; height: 17px; color: var(--accent); }
+  .mem-pin .ic { width: 17px; height: 17px; display: block; }
+  .mem-card.open { background: color-mix(in srgb, var(--card-2) 72%, var(--card)); }
+  .mem-main { display: block; padding: 11px 14px 12px 32px; cursor: pointer; }
+  .mem-main:focus-visible, .ch-main:focus-visible { outline-offset: -3px; border-radius: 14px; }
+  .mem-card.off .mem-main, .mem-card.off::before, .mem-card.off .mem-pin { opacity: .5; }
   .mem-card.off .mem-content { text-decoration: line-through; text-decoration-color: var(--line-2); }
-  .mem-top { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
-  .mem-cat {
-    font-size: 10.5px; padding: 1px 8px; border-radius: 999px; letter-spacing: .04em;
-    background: color-mix(in srgb, var(--cc, var(--accent)) 14%, transparent); color: var(--cc, var(--accent)); font-weight: 600; flex-shrink: 0;
-  }
+  .mem-top { display: flex; align-items: baseline; gap: 10px; }
+  .mem-title { flex: 1; min-width: 0; font-family: var(--serif); font-size: 15px; line-height: 1.6; font-weight: 600; letter-spacing: .02em; word-break: break-word; }
+  .mem-cat { flex-shrink: 0; font-size: 10.5px; letter-spacing: .04em; color: var(--cc, var(--accent)); }
+  .mem-card.off .mem-cat { color: var(--text3); }
   .cat-0 { --cc: var(--c0); } .cat-1 { --cc: var(--c1); } .cat-2 { --cc: var(--c2); } .cat-3 { --cc: var(--c3); }
-  .mem-title { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; }
-  .mem-title .ic { width: 15px; height: 15px; color: var(--accent); flex-shrink: 0; }
-  .mem-auto { flex-shrink: 0; font-size: 10px; line-height: 1.5; padding: 0 7px; border-radius: 999px; color: var(--text3); border: 1px solid var(--line-2); letter-spacing: .04em; }
-  .mem-content { font-size: 13.5px; line-height: 1.62; color: var(--text); white-space: pre-wrap; word-break: break-word; }
-  .mem-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; padding-top: 7px; border-top: 1px dashed var(--line-2); }
-  .mem-date { font-size: 11px; color: var(--text3); font-variant-numeric: tabular-nums; }
+  .mem-content {
+    margin-top: 1px; font-size: 13.5px; line-height: 1.68; color: color-mix(in srgb, var(--text) 86%, var(--card)); white-space: pre-wrap; word-break: break-word;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .mem-card.open .mem-content { display: block; }
+  .mem-note { padding: 0 14px 9px 32px; font-size: 11px; line-height: 1.6; color: var(--text3); font-variant-numeric: tabular-nums; word-break: break-word; }
+  .mem-acts { display: flex; gap: 6px; padding: 0 14px 13px 32px; }
+  .mem-acts .mini-act { flex: 1 1 auto; height: 36px; padding: 0 4px; justify-content: center; gap: 4px; font-size: 12px; white-space: nowrap; background: color-mix(in srgb, var(--text) 5%, transparent); }
+  @media (max-width: 350px) { .mem-acts .ic { display: none; } }
+  .mem-acts .mini-act.on { background: var(--accent-soft); }
+  .mem-end { margin-top: 14px; text-align: center; font-size: 11.5px; line-height: 1.6; color: var(--text3); letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+  .mem-end:empty { display: none; }
   .mem-ops { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
   .mini-act {
     height: 28px; padding: 0 8px; border-radius: 9px; font-size: 11.5px; color: var(--text2);
@@ -1162,13 +1196,12 @@
   .page-layer { z-index: 40; }
   .page {
     position: absolute; inset: 0; display: flex; flex-direction: column;
-    background: var(--bg); transform: translateX(100%);
+    background: radial-gradient(100% 40% at 50% 0%, var(--glow-2), transparent 70%), var(--bg); transform: translateX(100%);
     transition: transform .38s var(--ease), background-color .4s;
   }
   .page::before {
     content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(100% 40% at 50% 0%, var(--glow-2), transparent 70%), var(--grain-img);
-    background-size: auto, 180px 180px;
+    background: var(--grain-img); background-size: 180px 180px; opacity: var(--grain-o);
   }
   .page > :not(.sheet):not(.sheet-mask) { position: relative; }
   .layer.open .page { transform: none; }
@@ -1413,8 +1446,11 @@
   .layer.open .react-opt:nth-child(2) { animation-delay: .04s; }
   .layer.open .react-opt:nth-child(3) { animation-delay: .08s; }
   .layer.open .react-opt:nth-child(4) { animation-delay: .12s; }
-  .act-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  /* 八个排成两行四个；自己的消息少一个「重新生成」，剩三个时平分第二行，不留空格 */
+  .act-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; }
+  .act-item:nth-child(5):nth-last-child(3), .act-item:nth-child(5):nth-last-child(3) ~ .act-item { grid-column: span 4; }
   .act-item {
+    grid-column: span 3;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
     padding: 13px 6px 11px; border-radius: 16px; background: var(--card); border: 1px solid var(--line);
     font-size: 12.5px; color: var(--text);
@@ -1493,7 +1529,7 @@
     .drawer, .page, .sheet, .action-sheet { transform: none !important; opacity: 0; transition: opacity .2s, background-color .3s; }
     .layer.open .drawer, .layer.open .page, .sheet.open, .layer.open .action-sheet { opacity: 1; }
     .dialog { transform: none !important; }
-    .knob { transition: none; }
+    .knob, .mem-fold, .open > .mem-fold { transition: none; }
     .fx-layer { display: none; }
   }
   /* 花费小票 */
@@ -1651,7 +1687,7 @@
   body.shot-mode #chatBox .row[data-msgid] > * { transition: opacity .2s; }
   body.shot-mode #chatBox .row[data-msgid]:not(.shot-on) > * { opacity: .4; }
   body.shot-mode #chatBox .bubble { user-select: none; -webkit-user-select: none; }
-  .row.shot-on .bubble, .row.shot-on .img-btn, .row.shot-on .file-card { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .row.shot-on .bubble, .row.shot-on .img-btn, .row.shot-on .file-card { outline: 2px solid var(--accent); outline-offset: -1px; }
   .row.shot-on .sticker-msg, .row.shot-on .sticker-miss { outline: 2px dashed var(--accent); outline-offset: 3px; border-radius: 14px; }
   .shot-bar {
     position: absolute; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 7;
@@ -2566,6 +2602,7 @@ const STICKER_NAMES = [
   "就抱一下哦", "这句写得好,快来看", "她是谁", "嗯,还算不错嘛", "再陪我一会儿", "晚安,梦里也要乖",
   "好喜欢"
 ];
+const STICKER_NO_TEXT = ["好喜欢"];   // 图上没写字的，面板里替它补一行
 
 function stickerFilePath(name) { return "stickers/" + encodeURIComponent(name) + ".png"; }
 function stickerSrc(name) { return (name && STICKER_DATA[name]) || stickerFilePath(name); }
@@ -3524,6 +3561,13 @@ function insertIntoChat(el) {
   if (typingEl && typingEl.parentNode === box) box.insertBefore(el, typingEl);
   else box.appendChild(el);
 }
+// 同一个人接着说：上一行标 tied，圆角收小；上一行下面挂着小票、来源的不算连着，这一行标 apart 隔开一点
+function tieRow(row) {
+  const p = row.previousElementSibling;
+  if (!p || !p.classList.contains("row") || row.classList.contains("first")) return;
+  if (p.querySelector(".receipt, .cut-note, .src-fold")) row.classList.add("apart");
+  else p.classList.add("tied");
+}
 
 function segmentsOf(m) {
   const segs = [];
@@ -3985,7 +4029,8 @@ function appendMessage(m, animate, streaming) {
       stack.appendChild(qc);
     }
     const piece = { role: m.role, text: text, sticker: i === 0 ? m.sticker : null, file: i === 0 ? m.file : null, img: i === parts.length - 1 ? m.img : null };
-    segmentsOf(piece).forEach(seg => stack.appendChild(renderSegment(seg, m.id, streaming)));
+    const segEls = segmentsOf(piece).map(seg => renderSegment(seg, m.id, streaming));
+    segEls.forEach((el, k) => { if (k < segEls.length - 1) el.classList.add("joined"); stack.appendChild(el); });
     if (i === parts.length - 1 && !streaming && Array.isArray(m.sources) && m.sources.length) {
       const fold = makeSourcesFold(m.sources);
       if (fold) stack.appendChild(fold);
@@ -4011,7 +4056,7 @@ function appendMessage(m, animate, streaming) {
     }
     if (role === "her") { if (slot) row.appendChild(slot); row.appendChild(stack); }
     else { row.appendChild(stack); if (slot) row.appendChild(slot); }
-    insertIntoChat(row);
+    insertIntoChat(row); tieRow(row);
     lastRow = row;
   });
   return lastRow;
@@ -4071,7 +4116,10 @@ function renderChat(keepScroll) {
 
 function showTyping(on, customText) {
   const box = $("#chatBox");
-  if (!on) { if (typingEl) { typingEl.remove(); typingEl = null; } return; }
+  if (!on) {
+    if (typingEl) { const p = typingEl.previousElementSibling; typingEl.remove(); typingEl = null; if (p) p.classList.remove("tied"); }
+    return;
+  }
   const label = customText || (herName() + "在翻书");
   if (typingEl) {
     const lbl = typingEl.querySelector(".typing-label");
@@ -4093,7 +4141,7 @@ function showTyping(on, customText) {
       if (mb) stack.appendChild(mb);
     }
   }
-  stack.appendChild(pill); typingEl.appendChild(stack); box.appendChild(typingEl);
+  stack.appendChild(pill); typingEl.appendChild(stack); box.appendChild(typingEl); tieRow(typingEl);
   scrollBottom(true);
 }
 
@@ -5096,11 +5144,11 @@ function buildStickerPanel() {
     b.type = "button"; b.className = "stk-cell press"; b.title = name;
     b.setAttribute("aria-label", "发送表情：" + name);
     const fr = document.createElement("span"); fr.className = "stk-frame";
+    if (STICKER_NO_TEXT.indexOf(name) >= 0) fr.dataset.cap = name;
     const img = document.createElement("img"); img.alt = name; img.loading = "lazy";
-    bindStickerImg(img, name, function (el) { el.remove(); fr.textContent = name.slice(0, 2); });
+    bindStickerImg(img, name, function () { delete fr.dataset.cap; fr.textContent = name; });
     fr.appendChild(img);
-    const lab = document.createElement("span"); lab.className = "stk-label"; lab.textContent = name;
-    b.appendChild(fr); b.appendChild(lab);
+    b.appendChild(fr);
     attachLongPress(b, name);
     b.addEventListener("click", e => {
       if (b._lp) { b._lp = false; e.preventDefault(); return; }
@@ -5135,10 +5183,11 @@ function attachLongPress(el, name) {
     if (el._lp) setTimeout(() => showStickerPreview(name, false), 120);
   }));
   el.addEventListener("contextmenu", e => e.preventDefault());
-  // 桌面端：悬停 0.6 秒预览
+  // 桌面端：悬停 0.6 秒预览。只认真鼠标：手机上点一下也会补发 mouseenter，发完表情预览图会自己冒出来不走
   let hov = null;
-  el.addEventListener("mouseenter", () => { hov = setTimeout(() => showStickerPreview(name, true), 600); });
-  el.addEventListener("mouseleave", () => { clearTimeout(hov); showStickerPreview(name, false); });
+  el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") hov = setTimeout(() => showStickerPreview(name, true), 600); });
+  el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") { clearTimeout(hov); showStickerPreview(name, false); } });
+  el.addEventListener("click", () => clearTimeout(hov));
 }
 function compressImg(file, maxSide, cb) {
   const reader = new FileReader();
@@ -5355,58 +5404,172 @@ let editingMemId = null;
 let memView = "items";
 let editingChapter = -1;
 const openChapters = new Set();
-function memViewsHtml() {
+const openMems = new Set();   // 点开了操作栏的记忆
+let memTool = "";             // 右边小按钮展开的是哪一块：search / ai，空着就是收起
+let memExtracting = false;    // 正在提炼：期间重画页面，按钮也保持不能点
+// 库里还空着的时候，直接把提炼卡片摆出来
+function memToolNow() { return memTool || (state.memories.length ? "" : "ai"); }
+function memHeadHtml() {
   const chN = (state.compact && Array.isArray(state.compact.chapters)) ? state.compact.chapters.length : 0;
-  return '<div class="mem-views" role="group" aria-label="切换记忆页">'
-    + '<button type="button" class="mem-view press' + (memView === "items" ? " on" : "") + '" data-act="memview" data-id="items" aria-pressed="' + (memView === "items") + '">记忆条目<span>' + state.memories.length + '</span></button>'
-    + '<button type="button" class="mem-view press' + (memView === "story" ? " on" : "") + '" data-act="memview" data-id="story" aria-pressed="' + (memView === "story") + '">前情章节<span>' + chN + '</span></button>'
-    + '</div>';
+  const cur = memToolNow();
+  const view = (id, label, n) => '<button type="button" class="mem-view press' + (memView === id ? " on" : "") + '" data-act="memview" data-id="' + id + '" aria-pressed="' + (memView === id) + '">' + label + '<span>' + n + '</span></button>';
+  const tool = (id, icon, label, txt) => '<button type="button" class="mem-tool press' + (cur === id ? " on" : "") + '" data-act="memtool" data-id="' + id + '" aria-label="' + label + '" aria-controls="memPanel" aria-expanded="' + (cur === id) + '">' + ic(icon) + txt + '</button>';
+  return '<div class="mem-head"><div class="mem-views" role="group" aria-label="切换记忆页">' + view("items", "记忆条目", state.memories.length) + view("story", "前情章节", chN) + '</div>'
+    + (memView === "items" ? '<div class="mem-tools">' + tool("search", "search", "搜索记忆", "") + tool("ai", "sparkle", "从近期对话提炼长期记忆", "提炼") + '</div>' : '') + '</div>';
 }
-function memStatLine() {
-  const en = state.memories.filter(m => m.enabled).length;
-  const pin = state.memories.filter(m => m.pinned).length;
+function memPanelHtml() {
+  const cur = memToolNow();
+  if (cur === "search") {
+    return '<div class="mem-search-wrap">' + ic("search")
+      + '<input id="memSearchIn" class="mem-search" type="search" enterkeyhint="search" autocomplete="off" placeholder="搜标题、内容或触发词" aria-label="搜索记忆" value="' + escapeHtml(memSearch) + '">'
+      + '<button type="button" class="mem-search-x press" data-act="memtool" data-id="search" aria-label="收起搜索">' + ic("x") + '</button></div>';
+  }
+  if (cur !== "ai") return "";
+  if (memExtracting) {
+    return '<button class="mem-ai-btn" type="button" disabled>' + ic("sparkle") + '<span>正在翻阅近期聊天提炼记忆…<small>稍等一下，别催</small></span></button>';
+  }
+  const newCnt = state.memExtractAt ? state.msgs.filter(m => m.text && (m.t || 0) > state.memExtractAt).length : 0;
+  const hint = (state.memExtractAt ? "上次整理后新增 " + newCnt + " 条聊天，" : "读最近的聊天，") + "挑出值得长久记住的事，由你修改、勾选后收录";
+  return '<button class="mem-ai-btn press" type="button" data-act="memextract">' + ic("sparkle") + '<span>从近期对话提炼长期记忆<small>' + escapeHtml(hint) + '</small></span></button>';
+}
+function paintMemPanel() {
+  const cur = memToolNow(), p = $("#memPanel");
+  document.querySelectorAll("#drawerBody .mem-tool").forEach(b => {
+    b.classList.toggle("on", b.dataset.id === cur); b.setAttribute("aria-expanded", b.dataset.id === cur ? "true" : "false");
+  });
+  if (!p) return;
+  p.innerHTML = memPanelHtml();
+  const ms = $("#memSearchIn");
+  if (!ms) return;
+  // 只重画下面的列表，搜索框本身不动，中文输入法组词才不会被打断
+  const run = e => {
+    memSearch = ms.value;
+    if (e.isComposing && !memFiltered().length) return;   // 拼音还没选字，先别闪成「没找到」
+    paintMemList();
+  };
+  ms.addEventListener("input", run);
+  ms.addEventListener("compositionend", run);
+  ms.addEventListener("keydown", e => {
+    if (e.isComposing) return;
+    if (e.key === "Enter") { e.preventDefault(); ms.blur(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setMemTool("search"); }
+  });
+}
+function setMemTool(id) {
+  memTool = memTool === id ? "" : id;
+  const had = memSearch; if (memTool !== "search") memSearch = "";   // 搜索框收起，就不再按它筛
+  paintMemPanel();
+  if (had !== memSearch) paintMemList();
+  const f = $("#memSearchIn") || document.querySelector('#drawerBody .mem-tool[data-id="' + id + '"]');   // 收起后焦点回到按钮上
+  if (f) f.focus({ preventScroll: true });
+}
+function memFiltered() {
+  const q = memSearch.trim().toLowerCase();
+  return state.memories
+    .filter(m => memFilterCat === "全部" || m.cat === memFilterCat)
+    .filter(m => !q || (m.title + m.content + m.cat + (m.triggers ? m.triggers.join(" ") : "")).toLowerCase().indexOf(q) >= 0)
+    .slice()
+    .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+}
+function memCardHtml(m) {
+  const open = openMems.has(m.id), id = escapeHtml(m.id), trig = (m.triggers && m.triggers.length) ? m.triggers : null;
+  // 平时只留文字；暂停、触发词这两种「不是每次都带」的，右上角留个小字
+  const tag = [];
+  if (!m.enabled) tag.push("已暂停"); else if (memFilterCat === "全部") tag.push(m.cat);
+  if (m.enabled && trig && !m.pinned) tag.push("触发词");
+  const note = [m.date || "", m.source === "auto" ? "AI 记" : "", trig ? "触发词：" + trig.join("、") + (m.pinned ? "（置顶时每次都带）" : "") : ""].filter(Boolean).join(" · ");
+  return '<article class="mem-card cat-' + Math.max(0, MEM_CATS.indexOf(m.cat)) + (m.pinned ? " pinned" : "") + (m.enabled ? "" : " off") + (open ? " open" : "") + '">'
+    + (m.pinned ? '<span class="mem-pin" role="img" aria-label="已置顶">' + ic("pin") + '</span>' : "")
+    + '<div class="mem-main" role="button" tabindex="0" data-act="memopen" data-id="' + id + '" aria-expanded="' + open + '">'
+    + '<div class="mem-top"><div class="mem-title">' + escapeHtml(m.title) + '</div>' + (tag.length ? '<span class="mem-cat">' + escapeHtml(tag.join(" · ")) + '</span>' : "") + '</div>'
+    + '<div class="mem-content">' + escapeHtml(m.content) + '</div></div>'
+    + '<div class="mem-fold"><div class="mem-fold-in">' + (note ? '<p class="mem-note">' + escapeHtml(note) + '</p>' : "")
+    + '<div class="mem-acts">'
+    + '<button class="mini-act press' + (m.pinned ? " on" : "") + '" type="button" data-act="pinmem" data-id="' + id + '">' + ic("pin") + (m.pinned ? "已置顶" : "置顶") + '</button>'
+    + '<button class="mini-act press' + (m.enabled ? " on" : "") + '" type="button" data-act="enmem" data-id="' + id + '">' + (m.enabled ? ic("check") + "生效中" : "已暂停") + '</button>'
+    + '<button class="mini-act press" type="button" data-act="editmem" data-id="' + id + '">' + ic("quill") + '编辑</button>'
+    + '<button class="mini-act danger press" type="button" data-act="delmem" data-id="' + id + '">' + ic("trash") + '删除</button>'
+    + '</div></div></div></article>';
+}
+function memPageHtml(list) {
+  if (list.length) return list.map(memCardHtml).join("");
+  return '<p class="empty-tip">' + ic("bookmarkAdd") + (state.memories.length
+    ? '这里没有对得上的记忆。<br>换个词，或者看看别的分类。'
+    : '这本册子还是空的。<br>点右下角「＋」记一笔，或用上面的「提炼」。') + '</p>';
+}
+function memEndText(shown) {
+  const all = state.memories.length;
+  if (!all) return "";
+  if (shown !== all) return "这里 " + shown + " 条 · 一共 " + all + " 条";
   const auto = state.memories.filter(m => m.source === "auto").length;
-  return '<p class="mem-statline">生效 <b>' + en + '</b> 条 · 置顶 <b>' + pin + '</b> 条' + (auto ? (' · AI 记 <b>' + auto + '</b> 条') : '') + '</p>';
+  return "一共 " + all + " 条 · 生效 " + state.memories.filter(m => m.enabled).length + " · 置顶 " + state.memories.filter(m => m.pinned).length + (auto ? " · AI 记 " + auto : "");
+}
+function paintMemList() {
+  const pg = $("#memPage"); if (!pg) return;
+  const list = memFiltered();
+  pg.innerHTML = memPageHtml(list);
+  $("#memEnd").textContent = memEndText(list.length);
+  document.querySelectorAll("#drawerBody [data-memcat]").forEach(b => {
+    const on = b.dataset.memcat === memFilterCat;
+    b.classList.toggle("active", on); b.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+// 点一条记忆 / 一章前情：展开或收起操作栏。只动这一张，不整页重画
+function toggleFold(btn, set, key) {
+  const card = btn.closest(".mem-card, .ch-card"), on = !set.has(key);
+  if (on) set.add(key); else set.delete(key);
+  card.classList.toggle("open", on);
+  btn.setAttribute("aria-expanded", on ? "true" : "false");
+  if (!on) return;
+  setTimeout(() => {
+    const bd = $("#drawerBody"); if (!bd || !card.isConnected || !card.classList.contains("open")) return;
+    const c = card.getBoundingClientRect(), v = bd.getBoundingClientRect();
+    const over = Math.min(c.bottom - (v.bottom - ($("#fab").hidden ? 12 : 84)), c.top - v.top - 8);   // 给右下角的加号留出位置
+    if (over > 0) bd.scrollBy({ top: over, behavior: REDUCED.matches ? "auto" : "smooth" });
+  }, 290);
 }
 function renderStoryBody(body) {
   const c = state.compact || defaultCompact();
   const chs = Array.isArray(c.chapters) ? c.chapters : [];
-  let h = memViewsHtml();
+  let h = memHeadHtml();
   if (!chs.length) {
     h += '<p class="empty-tip">' + ic("sparkle") + '还没有前情章节。<br>'
       + (state.cfg.autoCompact ? '聊天攒满一批旧对话后，会自动在这里写下第一章。' : '自动分段压缩已关闭，可以去设置里打开。') + '</p>';
     body.innerHTML = h;
     return;
   }
-  h += '<p class="ch-head">已收进前情 <b>' + (c.count || 0) + '</b> 条对话 · <b>' + chs.length + '</b> 段 · <b>' + c.summary.length + '</b> 字'
-    + (state.cfg.autoCompact ? '' : '<br>自动分段压缩已关闭，不会再添新章') + '</p><div class="ch-list">';
+  h += '<div class="ch-list">';
   for (let i = chs.length - 1; i >= 0; i--) {
     const ch = chs[i];
     const label = ch.kind === "far" ? "远期回忆" : ("第 " + ch.no + " 章");
     const range = chapterRange(ch);
     const open = openChapters.has(i);
-    h += '<article class="ch-card' + (ch.kind === "far" ? " far" : "") + (open ? " open" : "") + '">'
+    const editing = editingChapter === i;
+    h += '<article class="ch-card' + (ch.kind === "far" ? " far" : "") + (editing ? " editing" : (open ? " open" : "")) + '">'
+      + (editing ? '' : '<div class="ch-main" role="button" tabindex="0" data-act="chmore" data-i="' + i + '" aria-expanded="' + open + '">')
       + '<div class="ch-top"><span class="ch-no">' + label + '</span>' + (range ? '<span class="ch-date">' + escapeHtml(range) + '</span>' : '') + '</div>';
-    if (editingChapter === i) {
+    if (editing) {
       h += '<textarea class="input ch-edit" id="chEditBox" aria-label="编辑' + label + '">' + escapeHtml(ch.text) + '</textarea>'
         + '<div class="ch-edit-ops"><button class="btn ghost sm press" type="button" data-act="chcancel">取消</button>'
-        + '<button class="btn sm press" type="button" data-act="chsave" data-i="' + i + '">保存</button></div>';
+        + '<button class="btn primary sm press" type="button" data-act="chsave" data-i="' + i + '">保存</button></div>';
     } else {
-      const long = ch.text.length > 110;
-      h += '<div class="ch-text">' + escapeHtml(ch.text) + '</div>'
-        + '<div class="ch-foot"><span class="ch-len">' + ch.text.length + ' 字</span><div class="mem-ops">'
-        + (long ? '<button class="mini-act press" type="button" data-act="chmore" data-i="' + i + '">' + (open ? "收起" : "展开") + '</button>' : '')
-        + '<button class="mini-act press" type="button" data-act="chedit" data-i="' + i + '" aria-label="编辑' + label + '">' + ic("quill") + '</button>'
-        + '<button class="mini-act danger press" type="button" data-act="chdel" data-i="' + i + '" aria-label="删除' + label + '">' + ic("trash") + '</button>'
-        + '</div></div>';
+      h += '<div class="ch-text">' + escapeHtml(ch.text) + '</div></div>'
+        + '<div class="mem-fold"><div class="mem-fold-in"><div class="ch-foot"><span class="ch-len">' + ch.text.length + ' 字</span><div class="mem-ops">'
+        + '<button class="mini-act press" type="button" data-act="chedit" data-i="' + i + '" aria-label="编辑' + label + '">' + ic("quill") + '编辑</button>'
+        + '<button class="mini-act danger press" type="button" data-act="chdel" data-i="' + i + '" aria-label="删除' + label + '">' + ic("trash") + '删除</button>'
+        + '</div></div></div></div>';
     }
     h += '</article>';
   }
-  h += '</div>';
+  h += '</div><p class="mem-end">已收进 ' + (c.count || 0) + ' 条对话 · ' + chs.length + ' 段 · ' + c.summary.length + ' 字'
+    + (state.cfg.autoCompact ? '' : '<br>自动分段压缩已关闭，不会再添新章') + '</p>';
   body.innerHTML = h;
   if (editingChapter >= 0) {
     const ta = $("#chEditBox");
-    if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    if (ta) {
+      ta.style.height = Math.min(ta.scrollHeight + 4, Math.round(innerHeight * .46)) + "px";   // 一章几百字，框要装得下
+      ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    }
   }
 }
 function setChapters(chs) {
@@ -5416,6 +5579,7 @@ function setChapters(chs) {
 
 function openDrawer(tab) {
   drawerTab = ["memories", "books", "memos", "diary"].indexOf(tab) >= 0 ? tab : "memories";
+  memTool = ""; memSearch = ""; openMems.clear(); openChapters.clear(); editingChapter = -1;   // 每次打开都是合好的一本
   closeSheet();
   renderDrawer();
   openLayer("drawer");
@@ -5427,7 +5591,7 @@ function renderDrawer() {
   const isBooks = drawerTab === "books";
   $("#drawerTitle").textContent = isMem ? "长期记忆库" : (isBooks ? "书单" : "备忘");
   $("#drawerTip").textContent = isMem
-    ? "写进这里的长期记忆，开启后每次聊天都会悄悄带给" + n + "。置顶记忆最优先。"
+    ? "聊天时会悄悄带给" + n + "，点一条可以改或删。"
     : (isBooks ? n + "最近在读的书。点状态切换；书单会随聊天带给她。" : "答应过、还没做的事。点便签完成，星标表示要紧事。");
   $("#tabMemories").setAttribute("aria-selected", isMem ? "true" : "false");
   $("#tabBooks").setAttribute("aria-selected", isBooks ? "true" : "false");
@@ -5450,59 +5614,17 @@ function renderDrawer() {
   }
 
   if (isMem && memView === "story") {
-    $("#drawerTip").textContent = "按时间分章整理的前情，每轮聊天都会带给" + n + "。可以改、可以删，聊天记录本身不受影响。";
+    $("#drawerTip").textContent = "聊天时一起带给" + n + "的前情，点一章可以改或删。";
     $("#fab").hidden = true;
     renderStoryBody(body);
     return;
   }
   if (isMem) {
-    const enabledCnt = state.memories.filter(m => m.enabled).length;
-    const pinnedCnt = state.memories.filter(m => m.pinned).length;
-    const filtered = state.memories
-      .filter(m => (memFilterCat === "全部" || m.cat === memFilterCat))
-      .filter(m => !memSearch || (m.title + m.content + m.cat + (m.triggers ? m.triggers.join(" ") : "")).toLowerCase().indexOf(memSearch.toLowerCase()) >= 0)
-      .slice()
-      .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
-    const catCls = c => "cat-" + Math.max(0, MEM_CATS.indexOf(c));
-
-    const extractNewCnt = state.memExtractAt ? state.msgs.filter(m => m.text && (m.t || 0) > state.memExtractAt).length : 0;
-    const extractHint = state.memExtractAt
-      ? ("上次整理后新增 " + extractNewCnt + " 条聊天，挑出值得长久记住的事，由你修改、勾选后收录")
-      : "读最近的聊天，挑出值得长久记住的事，由你修改、勾选后收录";
-
-    body.innerHTML = `
-      ${memViewsHtml()}
-      <div class="mem-toolbar">
-        <button class="mem-ai-btn press" type="button" id="aiExtractMemBtn">${ic("sparkle")}<span>从近期对话提炼长期记忆<small>${escapeHtml(extractHint)}</small></span></button>
-        ${memStatLine()}
-        <div class="mem-search-wrap">${ic("search")}<input id="memSearchIn" class="mem-search" type="search" placeholder="筛选记忆关键词…" value="${escapeHtml(memSearch)}"></div>
-        <div class="cat-row">
-          ${["全部"].concat(MEM_CATS).map(c => `<button type="button" class="cat-pill press ${c === "全部" ? "" : catCls(c)}${memFilterCat === c ? " active" : ""}" data-memcat="${c}">${c === "全部" ? "" : "<i></i>"}${c}</button>`).join("")}
-        </div>
-      </div>
-      ${filtered.length ? '<div class="mem-list">' + filtered.map(m => `
-        <article class="mem-card ${catCls(m.cat)}${m.pinned ? " pinned" : ""}${m.enabled ? "" : " off"}">
-          <div class="mem-top">
-            <span class="mem-cat">${escapeHtml(m.cat)}</span>
-            <div class="mem-title">${m.pinned ? ic("pin") : ""}<span>${escapeHtml(m.title)}</span></div>${m.source === "auto" ? '<span class="mem-auto">AI 记</span>' : ""}
-          </div>
-          <div class="mem-content">${escapeHtml(m.content)}</div>
-          <div class="mem-foot">
-            <span class="mem-date">${escapeHtml(m.date || "")}${(m.triggers && m.triggers.length && !m.pinned) ? (" · 触发词 " + m.triggers.length) : ""}</span>
-            <div class="mem-ops">
-              <button class="mini-act press${m.pinned ? " on" : ""}" type="button" data-act="pinmem" data-id="${escapeHtml(m.id)}">${ic("pin")}${m.pinned ? "已置顶" : "置顶"}</button>
-              <button class="mini-act press${m.enabled ? " on" : ""}" type="button" data-act="enmem" data-id="${escapeHtml(m.id)}">${m.enabled ? ic("check") + "生效中" : "已暂停"}</button>
-              <button class="mini-act press" type="button" data-act="editmem" data-id="${escapeHtml(m.id)}" aria-label="编辑">${ic("quill")}</button>
-              <button class="mini-act danger press" type="button" data-act="delmem" data-id="${escapeHtml(m.id)}" aria-label="删除">${ic("trash")}</button>
-            </div>
-          </div>
-        </article>`).join("") + '</div>'
-      : '<p class="empty-tip">' + ic("bookmarkAdd") + '这里还没有匹配的记忆。<br>点右下角「＋」记一笔，或点上方按钮从对话中提炼。</p>'}`;
-
-    const ms = $("#memSearchIn");
-    if (ms) ms.addEventListener("input", e => { memSearch = e.target.value; renderDrawer(); const f = $("#memSearchIn"); if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); } });
-    const ab = $("#aiExtractMemBtn");
-    if (ab) ab.addEventListener("click", runAiMemoryExtract);
+    body.innerHTML = memHeadHtml() + '<div class="mem-panel" id="memPanel"></div>'
+      + '<div class="mem-book"><div class="cat-row" role="group" aria-label="按分类看">'
+      + ["全部"].concat(MEM_CATS).map(c => '<button type="button" class="cat-pill' + (c === "全部" ? "" : " cat-" + MEM_CATS.indexOf(c)) + '" data-memcat="' + c + '">' + c + '</button>').join("")
+      + '</div><div class="mem-page" id="memPage"></div></div><p class="mem-end" id="memEnd"></p>';
+    paintMemPanel(); paintMemList();
     return;
   }
 
@@ -5640,7 +5762,7 @@ async function runDiaryWrite() {
 
 async function onDrawerAction(e) {
   const catBtn = e.target.closest("[data-memcat]");
-  if (catBtn) { memFilterCat = catBtn.dataset.memcat; renderDrawer(); return; }
+  if (catBtn) { memFilterCat = catBtn.dataset.memcat; paintMemList(); catBtn.scrollIntoView({ block: "nearest", inline: "nearest" }); return; }
   const sp = e.target.closest("[data-spine]");
   if (sp) {
     const li = document.getElementById("book_" + sp.dataset.spine);
@@ -5669,7 +5791,14 @@ async function onDrawerAction(e) {
     const bd = $("#drawerBody"); if (bd) bd.scrollTop = 0;
     return;
   }
-  if (act === "chmore") { if (openChapters.has(i)) openChapters.delete(i); else openChapters.add(i); renderDrawer(); return; }
+  if (act === "memtool") { setMemTool(id); return; }
+  if (act === "memextract") { runAiMemoryExtract(); return; }
+  if (act === "memopen" || act === "chmore") {
+    const sel = window.getSelection ? getSelection() : null;
+    if (sel && !sel.isCollapsed && b.contains(sel.anchorNode)) return;   // 正在选字复制，不当成点开
+    if (act === "memopen") toggleFold(b, openMems, id); else toggleFold(b, openChapters, i);
+    return;
+  }
   if (act === "chedit") { editingChapter = i; renderDrawer(); return; }
   if (act === "chcancel") { editingChapter = -1; renderDrawer(); return; }
   if (act === "chsave" || act === "chdel") {
@@ -5712,7 +5841,7 @@ async function onDrawerAction(e) {
   } else if (act === "delmem") {
     const idx = state.memories.findIndex(x => x.id === id); if (idx < 0) return;
     const ok = await askConfirm({ title: "删掉这条长期记忆？", msg: "「" + state.memories[idx].title + "」", ok: "删除", danger: true });
-    if (ok) { state.memories.splice(idx, 1); save(); renderDrawer(); showToast("记忆已移除"); }
+    if (ok) { state.memories.splice(idx, 1); openMems.delete(id); save(); renderDrawer(); showToast("记忆已移除"); }
   } else if (act === "cycle") {
     const bk = state.books[i]; if (!bk) return;
     bk.status = BOOK_STATUS[(BOOK_STATUS.indexOf(bk.status) + 1) % BOOK_STATUS.length];
@@ -5856,14 +5985,14 @@ function closeSheet(fromPop) {
 let pendingExtracted = [];
 let pendingExtractUntil = 0;
 async function runAiMemoryExtract() {
+  if (memExtracting) return;
   if (!state.cfg.key || !state.cfg.url) { showToast("请先去设置页接通接口和密钥"); return; }
   const valid = state.msgs.filter(m => m.text && !m.text.startsWith("（信号断了"));
   let recent = valid.filter(m => (m.t || 0) > (state.memExtractAt || 0)).slice(-60);
   if (recent.length < 4) recent = valid.slice(-24);
   if (recent.length < 2) { showToast("近期对话太少，先多聊几句再提炼吧"); return; }
   pendingExtractUntil = (recent[recent.length - 1] && recent[recent.length - 1].t) || Date.now();
-  const btn = $("#aiExtractMemBtn");
-  if (btn) { btn.disabled = true; btn.innerHTML = ic("sparkle") + "<span>正在翻阅近期聊天提炼记忆…<small>稍等一下，别催</small></span>"; }
+  memExtracting = true; paintMemPanel();
   try {
     const names = speakerNames();
     const transcript = recent.map(m => (m.role === "user" ? names.me : names.her) + "：" + m.text).join("\n");
@@ -5899,7 +6028,8 @@ async function runAiMemoryExtract() {
   } catch (err) {
     showToast("提炼失败：" + ((err && err.message) || err));
   } finally {
-    renderDrawer();
+    memExtracting = false;
+    if (drawerTab === "memories") renderDrawer();
   }
 }
 
@@ -6541,7 +6671,8 @@ async function drawShot(list) {
     for (let i = 0; i < parts.length; i++) {
       const role = m.role === "user" ? "me" : "her";
       const first = role !== prevRole;
-      if (prevRole !== null) y += first ? 14 : 6;
+      if (prevRole !== null) y += first ? 16 : 4;
+      if (!first && items.length) items[items.length - 1].join = true;
       prevRole = role;
       const blocks = [];
       if (i === 0 && m.quote && m.quote.text) {
@@ -6586,7 +6717,7 @@ async function drawShot(list) {
         }
       }
       let bh = 0;
-      blocks.forEach((b, bi) => { b.y = bh; bh += b.h + (bi < blocks.length - 1 ? 4 : 0); });
+      blocks.forEach((b, bi) => { b.y = bh; bh += b.h + (bi < blocks.length - 1 ? 4 : 0); b.join = b.k !== "quote" && bi < blocks.length - 1; });
       const showAv = first && (role === "her" || hasMeAv);
       let av = null;
       if (showAv) {
@@ -6641,7 +6772,7 @@ async function drawShot(list) {
     ctx.lineWidth = 1; ctx.strokeStyle = C.line2;
     ctx.beginPath(); ctx.arc(cx, cy, r + .5, 0, Math.PI * 2); ctx.stroke();
   };
-  const drawBlock = (b, x, yy, isMe) => {
+  const drawBlock = (b, x, yy, isMe, join) => {
     ctx.textAlign = "left"; ctx.textBaseline = "middle";
     if (b.k === "quote") {
       ctx.save();
@@ -6651,7 +6782,7 @@ async function drawShot(list) {
       ctx.fillStyle = C.text2; ctx.font = fQuote;
       b.lines.forEach((ln, li) => ctx.fillText(ln, x + 11, yy + 5 + QLH * li + QLH / 2));
     } else if (b.k === "text") {
-      const rad = isMe ? [20, 6, 20, 20] : [6, 20, 20, 20];
+      const rad = isMe ? [20, 6, join ? 6 : 20, 20] : [6, 20, 20, join ? 6 : 20];
       ctx.save();
       ctx.shadowColor = "rgba(40, 24, 10, .08)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 1;
       shotRR(ctx, x, yy, b.w, b.h, rad);
@@ -6715,7 +6846,7 @@ async function drawShot(list) {
     let lastB = null;
     for (const b of it.blocks) {
       const bx = isMe ? XR - b.w : X0, by = it.y + b.y;
-      drawBlock(b, bx, by, isMe);
+      drawBlock(b, bx, by, isMe, b.join || it.join);
       if (b.k !== "quote") lastB = { x: bx, y: by, w: b.w, h: b.h };
     }
     if (it.react && lastB) {
@@ -8635,6 +8766,7 @@ async function triggerReply(opt) {
     const box = $("#chatBox");
     if (streamAnchor && streamAnchor.parentNode === box) {
       while (streamAnchor.nextSibling) streamAnchor.nextSibling.remove();
+      if (streamAnchor.classList) streamAnchor.classList.remove("tied");
       lastT = streamSnap.lastT; lastRole = streamSnap.lastRole; lastBadgeLabel = streamSnap.lastBadgeLabel || "";
     } else {
       streamBubbles.forEach(r => r && r.remove());
@@ -9008,7 +9140,7 @@ function bindEvents() {
     save();
     if (added) showToast("已收录 " + added + " 条长期记忆");
     closeLayer("extractLayer");
-    renderDrawer();
+    memTool = ""; renderDrawer();
   });
 
   // 输入栏（CSS Grid 镜像撑高：增删字零塌缩、组词即时撑开、手机端换行键只换行不误发送）
@@ -9082,6 +9214,9 @@ function bindEvents() {
   $("#tabMemos").addEventListener("click", () => { drawerTab = "memos"; closeSheet(); renderDrawer(); });
   $("#tabDiary").addEventListener("click", () => { drawerTab = "diary"; closeSheet(); renderDrawer(); });
   $("#drawerBody").addEventListener("click", onDrawerAction);
+  $("#drawerBody").addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('[role="button"]')) { e.preventDefault(); e.target.click(); }
+  });
   $("#fab").addEventListener("click", () => openSheet());
 
   // 日历页

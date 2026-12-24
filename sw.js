@@ -5,7 +5,7 @@
  * - 离线或弱网时无缝回退本地缓存；
  * - 跨域请求（包括 LLM API）绝不拦截、绝不写入缓存。
  */
-const CACHE_NAME = "xiaowu-shell-v30";
+const CACHE_NAME = "xiaowu-shell-v31";
 const NET_TIMEOUT_MS = 3000;
 
 const SHELL = [
