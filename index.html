@@ -262,6 +262,19 @@
     opacity: var(--grain-o);
   }
   #ambientCv { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* ---------- 节日小灯（挂在顶栏下沿，只看不挡手） ---------- */
+  .lights {
+    position: absolute; top: var(--head-h); left: 50%; z-index: 5; width: 480px; height: 38px; margin-left: -240px;
+    pointer-events: none; --wire: rgba(92, 62, 36, .5); --cap: #6B4A2E; --rim: rgba(120, 80, 44, .4); --halo: .5;
+  }
+  body.theme-night .lights, body.theme-ink .lights, body.theme-dusk .lights { --wire: rgba(255, 230, 196, .32); --cap: #8A6A48; --rim: transparent; --halo: .62; }
+  .lights svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+  .lights .glow-set { animation: lampTw 3.6s ease-in-out infinite; }
+  .lights .glow-set.b { animation-duration: 4.4s; animation-delay: -1.5s; }
+  .lights .glow-set.c { animation-duration: 5.2s; animation-delay: -3.1s; }
+  @keyframes lampTw { 0%, 100% { opacity: 1; } 50% { opacity: .28; } }
+  .app.lit .chat { padding-top: calc(var(--head-h) + 32px); scroll-padding-top: calc(var(--head-h) + 36px); }
   .glow { display: none; }
 
   /* ---------- 顶栏（磨砂） ---------- */
@@ -1527,6 +1540,21 @@
   .toast::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; box-shadow: 0 0 8px var(--accent); }
   .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
 
+  /* 删除后的撤销条 */
+  .undo-bar {
+    position: absolute; left: 50%; bottom: calc(var(--comp-h) + 14px); z-index: 5; overflow: hidden;
+    display: inline-flex; align-items: center; gap: 4px; max-width: 72%; min-height: 42px; padding: 0 4px 0 17px; border-radius: 999px;
+    background: var(--toast-bg); color: var(--toast-fg); font-size: 13.5px; white-space: nowrap;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .22); opacity: 0; pointer-events: none;
+    transform: translate(-50%, 10px) scale(.96); transition: opacity .22s, transform .32s var(--spring), bottom .25s var(--ease);
+  }
+  .undo-bar.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+  .undo-btn { min-width: 58px; min-height: 42px; padding: 0 13px; font-weight: 700; letter-spacing: .06em; color: var(--undo-fg, #F3B377); }
+  body.theme-night .undo-btn, body.theme-ink .undo-btn, body.theme-dusk .undo-btn { --undo-fg: #A9501A; }
+  .undo-left { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); }
+  .undo-bar.show .undo-left { animation: undoLeft var(--undo-ms, 7s) linear both; }
+  @keyframes undoLeft { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
   /* 特效层 */
   .fx-layer { position: absolute; inset: 0; z-index: 85; pointer-events: none; overflow: hidden; }
   .fx-petal {
@@ -1777,6 +1805,8 @@
   .bg-add { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text3); }
   .bg-add .ic { width: 26px; height: 26px; }
   .bg-dim-seg { margin: 0; }
+  #ambientToggle[aria-checked="true"] { border-bottom: 0; }
+  #ambientKindField { padding-top: 2px; }
   .card > .field:has(+ .field[hidden]) { border-bottom: 0; }
 </style>
 </head>
@@ -1823,9 +1853,13 @@
     </div>
   </div>
 
+  <div class="lights" id="lights" aria-hidden="true" hidden></div>
+
   <main id="chatBox" class="chat" role="log" aria-live="polite" aria-label="聊天记录"></main>
 
   <button class="jump-btn press" id="jumpBtn" type="button" aria-label="回到最新消息"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13.5M6.5 13 12 18.5 17.5 13"/></svg><span class="jump-cnt" id="jumpCnt" hidden>0</span></button>
+
+  <div class="undo-bar" id="undoBar" inert><span id="undoTxt" role="status" aria-live="polite"></span><button class="undo-btn press" id="undoBtn" type="button">撤销</button><span class="undo-left" aria-hidden="true"></span></div>
 
   <footer class="composer" id="composer">
     <div class="composer-inner">
@@ -2241,7 +2275,22 @@
               <span class="track" aria-hidden="true"><span class="knob"></span></span>
             </button>
             <button class="toggle-row" id="ambientToggle" type="button" role="switch" aria-checked="true">
-              <span>灯下浮尘<small>背景里缓缓飘动的暖光微尘</small></span>
+              <span>背景飘落<small>聊天背景里慢慢飘着的小东西</small></span>
+              <span class="track" aria-hidden="true"><span class="knob"></span></span>
+            </button>
+            <div class="field" id="ambientKindField">
+              <div class="seg bg-dim-seg" id="ambientSeg" role="radiogroup" aria-label="背景飘什么" style="--n:5">
+                <span class="seg-ind" aria-hidden="true"></span>
+                <button type="button" role="radio" data-amb="auto" aria-checked="true">随季节</button>
+                <button type="button" role="radio" data-amb="snow" aria-checked="false">细雪</button>
+                <button type="button" role="radio" data-amb="petal" aria-checked="false">花瓣</button>
+                <button type="button" role="radio" data-amb="dust" aria-checked="false">微尘</button>
+                <button type="button" role="radio" data-amb="leaf" aria-checked="false">落叶</button>
+              </div>
+              <p class="ftip" id="ambientTip"></p>
+            </div>
+            <button class="toggle-row" id="lightsToggle" type="button" role="switch" aria-checked="true">
+              <span>节日小灯<small>12 月 20 日到元旦，顶栏下面自动挂一串</small></span>
               <span class="track" aria-hidden="true"><span class="knob"></span></span>
             </button>
           </div>
@@ -2733,6 +2782,15 @@ const STYLE_PRESETS = [
 ];
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+/* 背景飘落：随季节换（按小屋的时钟） */
+const AMBIENT_KINDS = ["auto", "snow", "petal", "dust", "leaf"];
+const AMBIENT_NAMES = { snow: "细雪", petal: "花瓣", dust: "微尘", leaf: "落叶" };
+function seasonKind(m) { return (m === 12 || m <= 2) ? "snow" : m <= 5 ? "petal" : m <= 8 ? "dust" : "leaf"; }
+function ambientKindNow() {
+  const k = state.profile.ambientKind;
+  return AMBIENT_NAMES[k] ? k : seasonKind(shParts(new Date()).m);
+}
+function isLightsSeason() { const p = shParts(new Date()); return (p.m === 12 && p.d >= 20) || (p.m === 1 && p.d <= 2); }
 function isDarkTheme(id) { const t = THEMES.find(x => x.id === id); return !!(t && t.dark); }
 
 function defaultCompact() { return { summary: "", chapters: [], untilId: "", untilT: 0, count: 0, updatedAt: 0 }; }
@@ -2848,6 +2906,9 @@ function defaultState() {
       myName: "",
       roomTitle: "灯下书房",
       showAnniStrip: true,
+      ambient: true,
+      ambientKind: "auto",
+      lights: true,
       chatBg: "plain",
       chatBgDim: 1,
       chatBgImg: "",
@@ -3024,6 +3085,8 @@ function migrateState(raw) {
     roomTitle: typeof p.roomTitle === "string" ? p.roomTitle.trim() : "",
     showAnniStrip: p.showAnniStrip === undefined ? true : !!p.showAnniStrip,
     ambient: p.ambient === undefined ? true : !!p.ambient,
+    ambientKind: AMBIENT_KINDS.indexOf(p.ambientKind) >= 0 ? p.ambientKind : "auto",
+    lights: p.lights === undefined ? true : !!p.lights,
     lastLight: typeof p.lastLight === "string" ? p.lastLight : "paper",
     lastDark: typeof p.lastDark === "string" ? p.lastDark : "night",
     lastCelebrate: typeof p.lastCelebrate === "string" ? p.lastCelebrate : "",
@@ -3491,7 +3554,7 @@ function applyTheme() {
     q.innerHTML = ic(th.dark ? "sun" : "moon");
     q.setAttribute("aria-label", th.dark ? "切到亮色主题" : "切到暗色主题");
   }
-  if (window.Ambient) Ambient.refresh();
+  if (window.Ambient) { Ambient.refresh(); syncLights(); }
   applyChatBg();
   applyChatFont();
 }
@@ -4451,26 +4514,88 @@ async function onMsgActionClick(act) {
       }
     }
     state.msgs.splice(start, end - start + 1);
-    save(); renderChat();
+    dropUndo(); save(); renderChat();
     triggerReply();
   } else if (act === "del") {
     const ok = await askConfirm({ title: "删除这条消息？", msg: msgBriefLabel(m).slice(0, 80), ok: "删除", danger: true });
-    if (ok) {
-      const anchor = compactAnchorIndex();
-      if (anchor >= 0 && idx <= anchor) {
-        if (anchor === 0) state.compact = defaultCompact();
-        else {
-          const nextAnchor = idx === anchor ? state.msgs[anchor - 1] : state.msgs[anchor];
-          if (nextAnchor) {
-            state.compact.untilId = nextAnchor.id;
-            state.compact.untilT = nextAnchor.t || 0;
-            state.compact.count = Math.max(0, (state.compact.count || (anchor + 1)) - 1);
-          }
-        }
+    if (ok) removeMsg(m.id);
+  }
+}
+
+/* ---------- 删除消息与撤销 ---------- */
+const UNDO_MS = 7000;
+let undoList = [], undoTimer = 0;
+function dropUndo() {
+  clearTimeout(undoTimer); undoList = [];
+  const bar = $("#undoBar");
+  bar.classList.remove("show"); bar.inert = true;
+}
+function offerUndo() {
+  const bar = $("#undoBar");
+  $("#undoTxt").textContent = undoList.length > 1 ? "删掉了 " + undoList.length + " 条消息" : "删掉了一条消息";
+  bar.style.setProperty("--undo-ms", UNDO_MS + "ms");
+  bar.classList.remove("show"); void bar.offsetWidth;   // 连着删时，剩余时间重新走
+  bar.inert = false; bar.classList.add("show");
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(dropUndo, UNDO_MS);
+}
+function repaintChat() {
+  const typing = typingEl ? ((typingEl.querySelector(".typing-label") || {}).textContent || "") : null;
+  renderChat(true);
+  if (typing !== null) showTyping(true, typing);   // 她正在回复时，别把「在翻书」一起擦掉
+}
+function removeMsg(id) {
+  const idx = state.msgs.findIndex(x => x.id === id);
+  if (idx < 0) return;
+  const anchor = compactAnchorIndex();
+  const before = JSON.stringify(state.compact);
+  if (anchor >= 0 && idx <= anchor) {
+    if (anchor === 0) state.compact = defaultCompact();
+    else {
+      const nextAnchor = idx === anchor ? state.msgs[anchor - 1] : state.msgs[anchor];
+      if (nextAnchor) {
+        state.compact.untilId = nextAnchor.id;
+        state.compact.untilT = nextAnchor.t || 0;
+        state.compact.count = Math.max(0, (state.compact.count || (anchor + 1)) - 1);
       }
-      state.msgs.splice(idx, 1); save(); renderChat(true); showToast("已删除");
     }
   }
+  const prev = state.msgs[idx - 1], next = state.msgs[idx + 1];
+  undoList.push({
+    m: state.msgs[idx], prevId: prev ? prev.id : "", nextId: next ? next.id : "",
+    before: before, after: JSON.stringify(state.compact)
+  });
+  state.msgs.splice(idx, 1);
+  save(); repaintChat(); offerUndo();
+}
+/* 从最后删的那条往回放：放回原来两条消息之间，前情提要的进度也一起退回去 */
+function undoRemove() {
+  const list = undoList;
+  dropUndo();
+  if (!list.length) return;
+  for (let k = list.length - 1; k >= 0; k--) {
+    const u = list[k];
+    let at = 0;
+    if (u.prevId) {
+      const p = state.msgs.findIndex(x => x.id === u.prevId);
+      const q = p < 0 && u.nextId ? state.msgs.findIndex(x => x.id === u.nextId) : -1;
+      at = p >= 0 ? p + 1 : q >= 0 ? q : state.msgs.length;
+    }
+    if (JSON.stringify(state.compact) === u.after) state.compact = JSON.parse(u.before);
+    else if (at <= compactAnchorIndex()) state.compact.count = (state.compact.count || 0) + 1;   // 这几秒里刚好又整理过一章：以新的进度为准
+    state.msgs.splice(at, 0, u.m);
+  }
+  jumpSeen += list.length;
+  const near = nearBottom();
+  save(); repaintChat();
+  if (near) scrollBottom(false);
+  if (navigator.vibrate) { try { navigator.vibrate(8); } catch (e) {} }
+  const ids = list.map(u => u.m.id);
+  const rows = Array.from($("#chatBox").querySelectorAll(".row[data-msgid]")).filter(r => ids.indexOf(r.dataset.msgid) >= 0);
+  if (!rows.length) return;
+  const r = rows[0].getBoundingClientRect(), top = $("#headStack").getBoundingClientRect().bottom, bottom = $("#composer").getBoundingClientRect().top;
+  if (r.bottom < top || r.top > bottom) flashRow(rows[0]);
+  rows.forEach(x => { x.classList.add("flash"); setTimeout(() => x.classList.remove("flash"), 1600); });
 }
 
 /* ---------- 全手势系统返回键拦截（零 history.go 守卫栈，杜绝点菜单闪退） ---------- */
@@ -4524,10 +4649,18 @@ const layerStack = [];
 const focusStack = [];
 let confirmResolve = null;
 
+let typedAt = -1e9, ambientWake = 0;
+function noteTyping() {
+  typedAt = performance.now();
+  clearTimeout(ambientWake); ambientWake = setTimeout(syncAmbientPause, 1550);
+  syncAmbientPause();
+}
 function syncAmbientPause() {
   if (!window.Ambient || !Ambient.setPaused) return;
   const ae = document.activeElement;
-  const typing = !!(ae && (ae.id === "msgInput" || ae.tagName === "TEXTAREA" || ae.tagName === "INPUT"));
+  let typing = !!(ae && (ae.id === "msgInput" || ae.tagName === "TEXTAREA" || ae.tagName === "INPUT"));
+  // 雪和叶子停在半空会很怪：输入框里只在真的敲字那一两秒让路，微尘照旧
+  if (typing && ae.id === "msgInput" && Ambient.falling()) typing = performance.now() - typedAt < 1500;
   const covered = layerStack.some(id => id === "settings" || id === "calPage" || id === "drawer");
   Ambient.setPaused(typing || covered);
 }
@@ -7087,7 +7220,7 @@ function openSettings() {
   renderThemeGrid();
   renderBgGrid();
   $("#anniStripToggle").setAttribute("aria-checked", state.profile.showAnniStrip ? "true" : "false");
-  $("#ambientToggle").setAttribute("aria-checked", state.profile.ambient ? "true" : "false");
+  syncAmbientUI();
   syncMoodToggle();
   updateStorageUI();
   showSetTab((c.url && c.key) ? (setTab || "persona") : "conn");
@@ -7364,6 +7497,7 @@ async function importBackup(file) {
   if (!ok) return;
   const keepKey = state.cfg.key, keepUrl = state.cfg.url;
   const keepSearchKey = state.cfg.searchKey, keepSearchUrl = state.cfg.searchUrl;
+  dropUndo();
   state = migrateState(data);
   if (!state.cfg.key) state.cfg.key = keepKey;
   if (!state.cfg.url) state.cfg.url = keepUrl;
@@ -7375,6 +7509,7 @@ async function importBackup(file) {
 async function clearChat() {
   const ok = await askConfirm({ title: "清空聊天记录？", msg: "长期记忆库、纪念日、书单、备忘、头像和设置都会保留。清空后找不回来，建议先导出备份。", ok: "清空", danger: true });
   if (!ok) return;
+  dropUndo();
   state.msgs = []; state.compact = defaultCompact(); chatRenderLimit = CHAT_PAGE_SIZE; save(); closeLayer("settings"); renderChat(); showToast("聊天记录已清空");
 }
 
@@ -9409,6 +9544,7 @@ function bindEvents() {
     if (b && activeMsgId) setReaction(activeMsgId, b.dataset.react, b);
   });
   $("#jumpBtn").addEventListener("click", () => scrollBottom(true));
+  $("#undoBtn").addEventListener("click", undoRemove);
   $("#replyClear").addEventListener("click", () => setReplyQuote(null));
   $("#editMsgSaveOnly").addEventListener("click", () => {
     const m = state.msgs.find(x => x.id === editingMsgId);
@@ -9425,7 +9561,7 @@ function bindEvents() {
     if (anchor >= 0 && idx <= anchor) state.compact = defaultCompact();
     // 移除该条之后的回复重新触发
     state.msgs = state.msgs.slice(0, idx + 1);
-    save(); closeLayer("editMsgLayer"); renderChat();
+    dropUndo(); save(); closeLayer("editMsgLayer"); renderChat();
     triggerReply();
   });
   $("#filePvActBtn").addEventListener("click", async () => {
@@ -9468,6 +9604,7 @@ function bindEvents() {
   const ta = $("#msgInput");
   ta.addEventListener("compositionend", () => { autoGrow(); updateSendState(); saveDraftSoon(); });
   ta.addEventListener("input", () => {
+    noteTyping();
     autoGrow();
     updateSendState();
     saveDraftSoon();
@@ -9478,7 +9615,7 @@ function bindEvents() {
     if (IS_COARSE.matches) return;
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendCurrent(); }
   });
-  ta.addEventListener("focus", () => { closePlusMenu(false); toggleStickerPanel(false); syncAmbientPause(); setTimeout(() => scrollBottom(false), 300); });
+  ta.addEventListener("focus", () => { closePlusMenu(false); toggleStickerPanel(false); noteTyping(); setTimeout(() => scrollBottom(false), 300); });
   ta.addEventListener("blur", () => { setTimeout(syncAmbientPause, 0); });
   ta.addEventListener("paste", e => {
     const cd = e.clipboardData;
@@ -9656,8 +9793,17 @@ function bindEvents() {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshTopAvatar(); });
   $("#ambientToggle").addEventListener("click", () => {
     state.profile.ambient = !state.profile.ambient;
-    $("#ambientToggle").setAttribute("aria-checked", state.profile.ambient ? "true" : "false");
-    save(); Ambient.setEnabled(state.profile.ambient);
+    save(); syncAmbientUI(); Ambient.setEnabled(state.profile.ambient);
+  });
+  $("#ambientSeg").addEventListener("click", e => {
+    const b = e.target.closest("[data-amb]");
+    if (!b || state.profile.ambientKind === b.dataset.amb) return;
+    state.profile.ambientKind = b.dataset.amb;
+    save(); syncAmbientUI(); Ambient.refresh();
+  });
+  $("#lightsToggle").addEventListener("click", () => {
+    state.profile.lights = !state.profile.lights;
+    save(); syncAmbientUI(); syncLights();
   });
   $("#streamToggle").addEventListener("click", () => {
     const cur = $("#streamToggle").getAttribute("aria-checked") === "true";
@@ -10222,34 +10368,125 @@ function celebrateAnniversaryOnce() {
   setTimeout(() => { petalRain(30); showToast("今天是「" + hit.title + "」"); }, 700);
 }
 
-/* ---------- 灯下浮尘（背景粒子） ---------- */
+/* ---------- 背景飘落（微尘 / 细雪 / 花瓣 / 落叶） ---------- */
 const Ambient = (function () {
   const cv = document.getElementById("ambientCv");
   const ctx = cv.getContext("2d");
   let W = 0, H = 0, dpr = 1, parts = [], raf = 0, last = 0, enabled = true, paused = false, rgb = "255,196,128", dark = false;
+  let kind = "dust", look = "", arts = [];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const clampN = (v, a, b) => Math.round(Math.min(b, Math.max(a, v)));
+  function want() {
+    const area = W * H;
+    if (kind === "snow") return clampN(area / 7600, 28, 54);
+    if (kind === "petal") return clampN(area / 24000, 9, 18);
+    if (kind === "leaf") return clampN(area / 30000, 8, 14);
+    return clampN(area / 16000, 16, 34);
+  }
+  function fill() {
+    const n = want();
+    while (parts.length < n) parts.push(spawn(true));
+    parts.length = n;
+  }
   function resize() {
     const r = cv.getBoundingClientRect();
     dpr = Math.min(2, window.devicePixelRatio || 1);
     W = r.width; H = r.height;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round(Math.min(34, Math.max(16, W * H / 16000)));
-    while (parts.length < n) parts.push(spawn(true));
-    parts.length = n;
+    fill();
+    if (enabled && !REDUCED.matches && kind !== "dust") paint(performance.now(), 0);   // 改尺寸会清空画布，键盘弹起时别让雪闪没
   }
   function spawn(anyY) {
-    return {
+    if (kind === "dust") return {
       x: Math.random() * W, y: anyY ? Math.random() * H : H + 10,
       r: 0.6 + Math.random() * 1.9, vy: -(4 + Math.random() * 10), ph: Math.random() * 6.28,
       sw: 6 + Math.random() * 16, tw: 0.5 + Math.random() * 1.6, a: 0.25 + Math.random() * 0.55
     };
+    const p = { x: Math.random() * W, y: anyY ? Math.random() * H : -22, ph: Math.random() * 6.28, rot: Math.random() * 6.28, flip: Math.random() * 6.28, vf: 0 };
+    if (kind === "snow") {
+      const near = Math.random();   // 近处的大一点、快一点
+      p.art = near > (dark ? 0.86 : 0.8) ? 1 : 0;
+      p.s = p.art ? rnd(9, 14) : (dark ? 2.4 : 4) + near * 5.4;
+      p.vy = 11 + near * 24; p.sw = rnd(5, 15); p.fr = rnd(0.35, 0.8); p.vr = p.art ? rnd(-0.5, 0.5) : 0; p.a = 0.45 + near * 0.5;
+    } else if (kind === "petal") {
+      p.art = Math.floor(Math.random() * arts.length);
+      p.s = rnd(9, 15); p.vy = rnd(15, 28); p.sw = rnd(16, 34); p.fr = rnd(0.45, 0.9); p.vr = rnd(-0.7, 0.7); p.vf = rnd(0.9, 1.9); p.a = rnd(0.55, 0.9);
+    } else {
+      p.art = Math.floor(Math.random() * arts.length);
+      p.s = rnd(13, 20); p.vy = rnd(17, 30); p.sw = rnd(20, 42); p.fr = rnd(0.5, 0.95); p.vr = rnd(-0.6, 0.6); p.vf = rnd(0.6, 1.3); p.a = rnd(0.5, 0.82);
+    }
+    return p;
   }
-  function frame(t) {
-    raf = requestAnimationFrame(frame);
-    if (t - last < 33) return;
-    const dt = Math.min(0.08, (t - last) / 1000); last = t;
+  /* 每种只画一次小图，之后每帧贴图，比逐个描路径省电 */
+  function art(draw) {
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const g = c.getContext("2d"); g.translate(32, 32); draw(g); return c;
+  }
+  function makeArts(cs) {
+    if (kind === "snow") {
+      const soft = art(g => {
+        const q = g.createRadialGradient(0, 0, 0, 0, 0, 31);
+        if (dark) { q.addColorStop(0, "rgba(255,246,230,1)"); q.addColorStop(0.45, "rgba(255,243,222,.85)"); q.addColorStop(1, "rgba(255,240,214,0)"); }
+        else { q.addColorStop(0, "#fff"); q.addColorStop(0.5, "#fff"); q.addColorStop(0.66, "rgba(172,124,78,.62)"); q.addColorStop(1, "rgba(172,124,78,0)"); }   // 浅底上白雪要靠一圈暖影才看得见
+        g.fillStyle = q; g.beginPath(); g.arc(0, 0, 31, 0, 6.2832); g.fill();
+      });
+      const star = art(g => {
+        g.strokeStyle = dark ? "rgba(255,244,224,.95)" : "rgba(170,120,74,.72)"; g.lineWidth = 4.2; g.lineCap = "round";
+        for (let i = 0; i < 6; i++) {
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -27); g.moveTo(-7, -23); g.lineTo(0, -15); g.lineTo(7, -23); g.stroke();
+          g.rotate(Math.PI / 3);
+        }
+      });
+      return [soft, star];
+    }
+    if (kind === "petal") {
+      const tones = dark ? [["#FFE9D6", "#EDB08C"], ["#FFF3E6", "#F2C9A6"], ["#FBD3C0", "#DE9079"]] : [["#FFF1E4", "#F0AE86"], ["#FFF8EE", "#EFC497"], ["#FBDCCB", "#E08E72"]];
+      return tones.map(t => art(g => {
+        const q = g.createLinearGradient(0, -28, 0, 28); q.addColorStop(0, t[0]); q.addColorStop(1, t[1]);
+        g.fillStyle = q;
+        g.beginPath(); g.moveTo(0, 28); g.bezierCurveTo(-24, 14, -25, -16, -9, -28); g.lineTo(0, -20); g.lineTo(9, -28); g.bezierCurveTo(25, -16, 24, 14, 0, 28); g.fill();
+      }));
+    }
+    if (kind === "leaf") {
+      const v = (k, d) => (cs.getPropertyValue(k) || d).trim() || d;
+      const tones = [v("--accent", "#D5732E"), v("--accent-2", "#BE8840"), v("--c2", "#C3655C")];
+      const vein = dark ? "rgba(40,22,10,.45)" : "rgba(255,246,232,.6)";
+      const oval = c => art(g => {
+        g.fillStyle = c; g.beginPath(); g.moveTo(0, -29); g.bezierCurveTo(20, -14, 18, 12, 0, 20); g.bezierCurveTo(-18, 12, -20, -14, 0, -29); g.fill();
+        g.strokeStyle = c; g.lineWidth = 3; g.lineCap = "round"; g.beginPath(); g.moveTo(0, 18); g.quadraticCurveTo(1, 25, 5, 30); g.stroke();
+        g.strokeStyle = vein; g.lineWidth = 1.8; g.beginPath(); g.moveTo(0, -22); g.lineTo(0, 17);
+        for (const y of [-10, 0, 9]) { g.moveTo(-9, y - 6); g.lineTo(0, y); g.lineTo(9, y - 6); } g.stroke();
+      });
+      const ginkgo = c => art(g => {
+        g.fillStyle = c; g.beginPath(); g.moveTo(0, 14);
+        g.bezierCurveTo(-10, 4, -25, 2, -29, -7); g.bezierCurveTo(-26, -20, -12, -27, -2, -24); g.lineTo(0, -12); g.lineTo(2, -24);
+        g.bezierCurveTo(12, -27, 26, -20, 29, -7); g.bezierCurveTo(25, 2, 10, 4, 0, 14); g.fill();
+        g.strokeStyle = c; g.lineWidth = 3; g.lineCap = "round"; g.beginPath(); g.moveTo(0, 12); g.quadraticCurveTo(-1, 22, 4, 30); g.stroke();
+        g.strokeStyle = vein; g.lineWidth = 1.4; g.beginPath();
+        for (const x of [-19, -10, 10, 19]) { g.moveTo(0, 10); g.lineTo(x, -14 + Math.abs(x) * 0.25); } g.stroke();
+      });
+      return [oval(tones[0]), ginkgo(tones[1]), oval(tones[2]), ginkgo(tones[1])];
+    }
+    return [];
+  }
+  function paint(t, dt) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, W, H);
-    ctx.globalCompositeOperation = dark ? "lighter" : "source-over";
+    ctx.globalCompositeOperation = (dark && kind === "dust") ? "lighter" : "source-over";
+    if (kind !== "dust") {
+      for (const p of parts) {
+        p.y += p.vy * dt; p.ph += dt * p.fr; p.rot += dt * p.vr; p.flip += dt * p.vf;
+        if (p.y > H + 22) Object.assign(p, spawn(false));
+        const img = arts[p.art]; if (!img) continue;
+        ctx.globalAlpha = p.a;
+        ctx.setTransform(dpr, 0, 0, dpr, (p.x + Math.sin(p.ph) * p.sw) * dpr, p.y * dpr);
+        if (p.vr) ctx.rotate(p.rot);
+        if (p.vf) ctx.scale(0.35 + 0.65 * Math.abs(Math.cos(p.flip)), 1);   // 翻面
+        ctx.drawImage(img, -p.s / 2, -p.s / 2, p.s, p.s);
+      }
+      return;
+    }
     for (const p of parts) {
       p.y += p.vy * dt; p.ph += dt * 0.6;
       const x = p.x + Math.sin(p.ph) * p.sw;
@@ -10263,21 +10500,76 @@ const Ambient = (function () {
       ctx.beginPath(); ctx.arc(x, p.y, p.r * 4, 0, 6.2832); ctx.fill();
     }
   }
+  function frame(t) {
+    raf = requestAnimationFrame(frame);
+    if (t - last < 33) return;
+    const dt = Math.min(0.08, (t - last) / 1000); last = t;
+    paint(t, dt);
+  }
+  function wipe() { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); }
   function start() { if (!raf && enabled && !paused && !REDUCED.matches && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
   function refresh() {
     const cs = getComputedStyle(document.body);
     rgb = (cs.getPropertyValue("--mote") || "255,196,128").trim().replace(/\s+/g, "");
+    const flipTone = dark !== isDarkTheme(state.theme);
     dark = isDarkTheme(state.theme);
+    const k = ambientKindNow(), key = k + "|" + state.theme;
+    if (key === look) return;
+    const changed = k !== kind;
+    look = key; kind = k; arts = makeArts(cs);
+    if (changed || flipTone) { parts = []; wipe(); if (W) fill(); }
   }
-  function setEnabled(v) { enabled = !!v; if (enabled) start(); else { stop(); ctx.clearRect(0, 0, W, H); } }
+  function setEnabled(v) { enabled = !!v; if (enabled) start(); else { stop(); wipe(); } }
   function setPaused(v) { paused = !!v; if (paused) stop(); else start(); }
   if ("ResizeObserver" in window) new ResizeObserver(resize).observe(cv); else window.addEventListener("resize", resize);
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); else start(); });
-  REDUCED.addEventListener && REDUCED.addEventListener("change", () => { if (REDUCED.matches) { stop(); ctx.clearRect(0, 0, W, H); } else start(); });
-  return { init() { resize(); refresh(); setEnabled(state.profile.ambient); }, refresh: refresh, setEnabled: setEnabled, setPaused: setPaused };
+  REDUCED.addEventListener && REDUCED.addEventListener("change", () => { if (REDUCED.matches) { stop(); wipe(); } else start(); });
+  return { init() { resize(); refresh(); setEnabled(state.profile.ambient); }, refresh: refresh, setEnabled: setEnabled, setPaused: setPaused, falling: () => kind !== "dust" };
 })();
 window.Ambient = Ambient;
+
+/* ---------- 节日小灯 ---------- */
+function lightsMarkup() {
+  const TONES = ["#F08A45", "#FBE9C8", "#E9B958"], SAG = [11, 14, 10, 13], SPAN = 120;
+  let wire = "", caps = "", bulbs = "", defs = "", k = 0;
+  const glow = ["", "", ""];
+  TONES.forEach((c, i) => { defs += '<radialGradient id="lampHalo' + i + '"><stop offset="0" stop-color="' + (i === 1 ? "#FFD79A" : c) + '"/><stop offset="1" stop-color="' + (i === 1 ? "#FFD79A" : c) + '" stop-opacity="0"/></radialGradient>'; });
+  SAG.forEach((sag, n) => {
+    const x0 = n * SPAN, cy = sag * 2;
+    wire += "M" + x0 + " 0Q" + (x0 + SPAN / 2) + " " + cy + " " + (x0 + SPAN) + " 0";
+    [0.17, 0.5, 0.83].forEach(t => {
+      const x = (x0 + SPAN * t).toFixed(1), y = 2 * (1 - t) * t * cy, c = k % 3, by = (y + 3).toFixed(1);
+      const body = '<path d="M' + x + ' ' + by + 'c3.4 0 4 3 3.4 5.2-.5 1.9-1.9 4-3.4 5.2-1.5-1.2-2.9-3.3-3.4-5.2-.6-2.2 0-5.2 3.4-5.2z" fill="' + TONES[c] + '"';
+      caps += '<rect x="' + (+x - 1.7).toFixed(1) + '" y="' + (y - 0.4).toFixed(1) + '" width="3.4" height="4" rx="1"/>';
+      bulbs += body + ' opacity=".62"/>';
+      glow[k % 3] += '<circle cx="' + x + '" cy="' + (y + 8).toFixed(1) + '" r="15" fill="url(#lampHalo' + c + ')" style="opacity:var(--halo)"/>' + body + ' stroke-width=".7" style="stroke:var(--rim)"/><circle cx="' + (+x - 1).toFixed(1) + '" cy="' + (y + 6.4).toFixed(1) + '" r="1" fill="#fff" opacity=".85"/>';
+      k += 2;   // 相邻两盏颜色和节奏都错开
+    });
+  });
+  const svg = (cls, inner) => '<svg viewBox="0 0 480 38"' + (cls ? ' class="glow-set ' + cls + '"' : "") + '>' + inner + '</svg>';
+  return svg("", '<defs>' + defs + '</defs><path d="' + wire + '" fill="none" stroke-width="1.2" style="stroke:var(--wire)"/>' + bulbs)
+    + svg("a", glow[0]) + svg("b", glow[1]) + svg("c", glow[2])
+    + svg("", '<g style="fill:var(--cap)">' + caps + '</g>');
+}
+function syncLights() {
+  const el = $("#lights"), on = state.profile.lights && isLightsSeason();
+  if (on && !el.firstChild) el.innerHTML = lightsMarkup();
+  el.hidden = !on;
+  $("#app").classList.toggle("lit", !!on);
+}
+function syncAmbientUI() {
+  const p = state.profile, now = seasonKind(shParts(new Date()).m);
+  $("#ambientToggle").setAttribute("aria-checked", p.ambient ? "true" : "false");
+  $("#ambientKindField").hidden = !p.ambient;
+  $("#lightsToggle").setAttribute("aria-checked", p.lights ? "true" : "false");
+  const seg = $("#ambientSeg");
+  seg.style.setProperty("--i", AMBIENT_KINDS.indexOf(p.ambientKind));
+  seg.querySelectorAll("[data-amb]").forEach(b => b.setAttribute("aria-checked", b.dataset.amb === p.ambientKind ? "true" : "false"));
+  $("#ambientTip").textContent = p.ambientKind === "auto"
+    ? "现在是" + AMBIENT_NAMES[now] + "，换季时自己会换成别的"
+    : "一直是" + AMBIENT_NAMES[p.ambientKind] + "，不跟着季节换";
+}
 
 /* ---------- 启动（先异步读取 IndexedDB 大仓库，再渲染与绑定交互，避免抢跑） ---------- */
 function trackChrome() {
@@ -10301,20 +10593,22 @@ function trackChrome() {
   }
 }
 
+let jumpSeen = 0;   // 看过的条数：撤销放回来的旧消息不算「新消息」
 function keepPinned() {
   const box = $("#chatBox");
   const jump = $("#jumpBtn"), cnt = $("#jumpCnt");
-  let pinned = true, seen = state.msgs.length;
+  let pinned = true;
+  jumpSeen = state.msgs.length;
   const refreshJump = () => {
     const away = box.scrollHeight - box.scrollTop - box.clientHeight > 240;
-    if (!away) seen = state.msgs.length;
-    const unread = Math.max(0, state.msgs.length - seen);
+    if (!away) jumpSeen = state.msgs.length;
+    const unread = Math.max(0, state.msgs.length - jumpSeen);
     jump.classList.toggle("show", away);
     cnt.hidden = !unread; cnt.textContent = unread > 99 ? "99+" : String(unread);
   };
   box.addEventListener("scroll", () => { pinned = box.scrollHeight - box.scrollTop - box.clientHeight < 60; refreshJump(); }, { passive: true });
   if ("ResizeObserver" in window) new ResizeObserver(() => { if (pinned) scrollBottom(false); }).observe(box);
-  new MutationObserver(() => { if (state.msgs.length < seen) seen = state.msgs.length; refreshJump(); }).observe(box, { childList: true });
+  new MutationObserver(() => { if (state.msgs.length < jumpSeen) jumpSeen = state.msgs.length; refreshJump(); }).observe(box, { childList: true });
 }
 
 (async function bootApp() {
@@ -10333,7 +10627,7 @@ function keepPinned() {
   keepPinned();
   Ambient.init();
   celebrateAnniversaryOnce();
-  setInterval(() => { updateStatus(); renderAnniStrip(); }, 60000);
+  setInterval(() => { updateStatus(); renderAnniStrip(); Ambient.refresh(); syncLights(); }, 60000);
 })();
 
 /* ---------- PWA：仅在 http(s) 下注册，新版自动更新 ---------- */
